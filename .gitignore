@@ -1,0 +1,28 @@
+# Generated assets, reports, logs and local state
+output/
+reports/
+*.log
+*.blend
+*.blend1
+*.fbx
+*.glb
+*.png
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local and credential-bearing configuration
+config/workers.json
+.env
+.env.*
+
+# Temporary staging and archives
+tmp/
+*.tar.gz
+
+# Exported OpenCode sessions
+session-*.md

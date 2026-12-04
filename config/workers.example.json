@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "port": 22,
+    "connect_timeout": 15,
+    "transfer_timeout": 600,
+    "remote_root": "~/.cache/blenderassetlab/runs"
+  },
+  "workers": {
+    "fluxbox": {
+      "host": "192.168.10.26",
+      "user": "smithkt",
+      "blender": "$HOME/.local/bin/blender"
+    },
+    "storyai": {
+      "host": "192.168.10.23",
+      "user": "smithkt",
+      "blender": "$HOME/.local/bin/blender"
+    }
+  }
+}
