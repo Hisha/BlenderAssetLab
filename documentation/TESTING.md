@@ -34,15 +34,61 @@ output/reference_suite/
   integration/
 ```
 
-## Runner unit tests
+## Packaging, deployment and runner unit tests
 
 ```bash
 timeout --kill-after=5s 60s python3 -m unittest discover \
-  -s tests -p 'test_remote_runner.py' -v
+  -s tests -p 'test_*.py' -v
 ```
 
-These tests cover version loading, configuration validation, source snapshot
-allowlisting and determinism, path traversal rejection and process timeouts.
+The current local suite is 55 tests. It covers:
+
+- deterministic packaging from `v1.0.0` Git objects, byte-identical rebuilds,
+  manifest/tag/commit checks, trust-anchor mismatch and committed symlinks;
+- malicious archives: extra, missing and tampered files, absolute paths,
+  traversal, duplicates, links, special entries and version mismatch;
+- isolated fixture install/activate/list/pinning/rollback/duplicate rejection,
+  failed activation preserving `current`, and detection of missing/extra
+  installed files;
+- production operations rejecting non-root execution;
+- runtime probe denial of edit/create/rename/delete/`current` replacement with a
+  successful job-output write;
+- version loading, configuration validation, source snapshot allowlisting,
+  symlink rejection, remote digest equality, transfer-failure handling, strict
+  Blender 4.5.17 parsing/enforcement, shared SSH options for SSH/rsync, installed
+  job modes, release-context exports and bytecode suppression.
+
+These are fixture tests. They are not a protected `/opt` installation and not a
+dedicated runtime-identity test.
+
+## Strict Blender version
+
+The suite and acceptance wrappers default to exactly `Blender 4.5.17 LTS`. An
+unexpected version is a failure, not a warning. The runner probes
+`blender --version`, records the line and enforces the same requirement before
+running a job. `BAL_REQUIRE_BLENDER_VERSION=4.5.17` is exported to child jobs.
+
+## Protected installed jobs
+
+After owner deployment, run tests against the installed code, not a staged copy:
+
+```bash
+python3 scripts/remote_test_runner.py \
+  --worker fluxbox --job suite-installed \
+  --release-version 1.0.0 \
+  --release-manifest output/releases/blenderassetlab-1.0.0.manifest.json
+
+python3 scripts/remote_test_runner.py \
+  --worker storyai --job suite-installed \
+  --release-version 1.0.0 \
+  --release-manifest output/releases/blenderassetlab-1.0.0.manifest.json
+```
+
+Use `acceptance-installed` for the seven hardware checks. `--release-version`
+must be exact; `current` is rejected. Integrity is verified before and after
+every job and recorded in `run_manifest.json`. See
+[DEPLOYMENT.md](DEPLOYMENT.md) for owner installation and runtime-identity
+commands.
 
 ## Current hardware acceptance
 
@@ -63,8 +109,33 @@ save and a CPU Cycles render.
 scripts. They are preserved but are not BAL-001 acceptance evidence. See
 [LEGACY_TESTS.md](LEGACY_TESTS.md).
 
+## Runtime identity probe
+
+`tests/runtime_probe.py` is run as the dedicated unprivileged runtime user after
+owner deployment. It attempts non-destructive writes against the installed
+release, checks that the release inventory is unchanged, and verifies that job
+output remains writable. Owner-run commands are in
+[DEPLOYMENT.md](DEPLOYMENT.md#runtime-protection-probe). The mode-denial variant
+is exercised in the local fixture suite; the actual `bal`-identity run was
+executed on both workers and passed 13/13 denial checks on each. The production
+probe report is written to
+`/var/lib/blenderassetlab/jobs/probe/runtime_probe_report.json` on each worker.
+
 ## What is not verified
 
 The suite verifies Blender geometry, files and renders programmatically. It does
 not verify artistic quality or an Unreal Engine import. Unreal unit conversion
-is documented only.
+is documented only. The local unit suite does not prove production root
+ownership, worker `/opt` deployment or the dedicated runtime identity; those
+require owner-run evidence. Production acceptance is claimed for both workers
+based on owner-run evidence: runtime permission probe 13/13, installed suite
+1,051/1,051, acceptance 7/7, release integrity PASS before and after.
+
+Production evidence was collected from both workers and retained under
+`output/evidence/BAL-002/FluxBox/` and
+`output/evidence/BAL-002/StoryAI/`. All ten JSON reports passed SHA-256
+verification. Generated evidence remains excluded from Git.
+
+Final local regression testing passed 55/55 tests in 1.978 seconds.
+These results establish BAL-002 acceptance but do not establish complete
+worker execution isolation, which remains within BAL-003.

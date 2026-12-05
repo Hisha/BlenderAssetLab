@@ -25,6 +25,7 @@ WORKSPACE = Path(__file__).resolve().parents[1]
 if str(WORKSPACE) not in sys.path:
     sys.path.insert(0, str(WORKSPACE))
 
+from assetlab.environment import BLENDER_REQUIRED, BlenderVersionError, require_blender_version
 from assetlab.paths import blender_executable, output_root
 from assetlab.version import __version__
 
@@ -63,6 +64,30 @@ def blender_version(blender):
     )
     first = result.stdout.splitlines()[0] if result.stdout else ""
     return first.strip()
+
+
+def release_context():
+    """Return the installed release identity attached to this job, if any."""
+    context = {
+        "version": os.environ.get("BAL_RELEASE_VERSION"),
+        "commit": os.environ.get("BAL_RELEASE_COMMIT"),
+        "manifest_sha256": os.environ.get("BAL_RELEASE_MANIFEST_SHA256"),
+        "content_digest_sha256": os.environ.get("BAL_RELEASE_CONTENT_DIGEST"),
+        "path": os.environ.get("BAL_RELEASE_PATH"),
+        "installed": os.environ.get("BAL_INSTALLED_RELEASE") == "1",
+    }
+    manifest_path = WORKSPACE / "RELEASE_MANIFEST.json"
+    if manifest_path.is_file():
+        try:
+            document = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+        else:
+            context.setdefault("version", document.get("toolkit_version"))
+            context["manifest_version"] = document.get("toolkit_version")
+            context["manifest_commit"] = document.get("commit")
+            context["manifest_content_digest_sha256"] = document.get("content_digest_sha256")
+    return context
 
 
 def run_process(command, log_path, timeout, env=None):
@@ -216,6 +241,7 @@ def run_suite(blender, skip_integration, timeout, output_path):
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "toolkit_version": __version__,
         "workspace": str(WORKSPACE),
+        "release": release_context(),
         "output_root": str(output_path),
         "report_dir": str(report_dir),
         "blender": blender,
@@ -289,11 +315,21 @@ def main():
         "--blender",
         help="Blender executable (default: BLENDER or PATH)",
     )
+    parser.add_argument(
+        "--require-blender",
+        default=os.environ.get("BAL_REQUIRE_BLENDER_VERSION", BLENDER_REQUIRED),
+        help="require this exact Blender version (default: 4.5.17)",
+    )
     args = parser.parse_args()
     if args.timeout <= 0:
         raise SystemExit("--timeout must be positive")
     output_path = output_root(args.output_dir)
     blender = blender_executable(args.blender)
+    try:
+        require_blender_version(blender_version(blender), args.require_blender)
+    except BlenderVersionError as error:
+        print("BLENDER VERSION ERROR: {}".format(error), file=sys.stderr)
+        return 2
     report = run_suite(blender, args.skip_integration, args.timeout, output_path)
     report_dir = output_path / "reference_suite"
     report_dir.mkdir(parents=True, exist_ok=True)

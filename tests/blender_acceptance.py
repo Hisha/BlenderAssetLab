@@ -8,6 +8,7 @@ Blender project save, and a CPU Cycles render. Output defaults to
 
 import bpy
 import os
+import sys
 import math
 import time
 import json
@@ -17,8 +18,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = Path(os.environ.get("BAL_OUTPUT_DIR") or (ROOT / "output")) / "acceptance"
+REQUIRED_BLENDER = os.environ.get("BAL_REQUIRE_BLENDER_VERSION") or "4.5.17"
 
 OUTPUT.mkdir(parents=True, exist_ok=True)
+
+actual_version = ".".join(str(part) for part in bpy.app.version)
+if actual_version != REQUIRED_BLENDER:
+    print(
+        "BLENDER VERSION ERROR: {} is required, found {}".format(
+            REQUIRED_BLENDER, actual_version
+        ),
+        file=sys.stderr,
+    )
+    raise SystemExit(2)
 
 results = {}
 start_time = time.perf_counter()
@@ -451,6 +463,13 @@ failed = len(results) - passed
 report = {
     "hostname": os.uname().nodename,
     "blender_version": bpy.app.version_string,
+    "blender_required": REQUIRED_BLENDER,
+    "release": {
+        "version": os.environ.get("BAL_RELEASE_VERSION"),
+        "commit": os.environ.get("BAL_RELEASE_COMMIT"),
+        "content_digest_sha256": os.environ.get("BAL_RELEASE_CONTENT_DIGEST"),
+        "path": os.environ.get("BAL_RELEASE_PATH"),
+    },
     "cpu_threads": os.cpu_count(),
     "passed": passed,
     "failed": failed,

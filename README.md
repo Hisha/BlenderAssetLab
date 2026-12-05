@@ -28,7 +28,10 @@ tests/integration_scene.py
 tests/run_reference_suite.py
 tests/blender_acceptance.py   current hardware acceptance suite
 tests/blender_acceptance-v1.py, -v2.py  labeled historical scripts
+tests/runtime_probe.py   unprivileged runtime protection probe
 scripts/remote_test_runner.py
+scripts/bal_release.py   deterministic release builder/verifier
+scripts/baladmin.py      owner-reviewable install/activate/rollback CLI
 config/workers.example.json
 documentation/
 ```
@@ -63,9 +66,34 @@ python3 scripts/remote_test_runner.py --worker storyai --job acceptance
 ```
 
 Each run stages an allowlisted source snapshot, transfers it to a unique
-isolated remote workspace, captures logs, retrieves reports, and writes
-`run_manifest.json` with the snapshot digest, actual Blender version and exit
-code. See [documentation/REMOTE_EXECUTION.md](documentation/REMOTE_EXECUTION.md).
+isolated remote workspace, verifies the transferred digest, captures logs,
+retrieves reports, and writes `run_manifest.json` with the snapshot digest,
+actual Blender version and exit code. Installed jobs run an exact version under
+`/opt/blenderassetlab/versions/<version>/` and verify integrity before and after
+execution. See
+[documentation/REMOTE_EXECUTION.md](documentation/REMOTE_EXECUTION.md).
+
+## Protected deployment
+
+Release packages are built deterministically from committed Git objects. The
+v1.0.0 baseline remains immutable. Installation uses an owner-supplied manifest
+digest as the trust anchor, validated staging, root ownership and atomic
+publication; activation and rollback select verified exact versions. Production
+deployment is complete on both workers (FluxBox and StoryAI): Blender 4.5.17 LTS
+at `/opt/blender/4.5.17/blender`, toolkit at
+`/opt/blenderassetlab/versions/1.0.0`, active symlink
+`/opt/blenderassetlab/current`, root-only admin at
+`/opt/blenderassetlab/admin` (mode 0700), runtime probe at
+`/usr/local/lib/blenderassetlab/runtime_probe.py`, protected disposable fixture
+at `/opt/blenderassetlab/probe-fixture`, writable jobs at
+`/var/lib/blenderassetlab/jobs` and writable cache at
+`/var/lib/blenderassetlab/cache`. The dedicated `bal` runtime identity (UID 997,
+GID 998 `baljobs`) has no sudo privileges and no deployment credentials. The
+production runtime permission probe passed 13/13 on both workers, and the
+installed acceptance procedures passed 1,051/1,051 suite and 7/7 acceptance on
+both workers, executed as `bal`. Review the security model and owner-operated
+commands in
+[documentation/DEPLOYMENT.md](documentation/DEPLOYMENT.md).
 
 ## Documentation
 
@@ -73,6 +101,7 @@ code. See [documentation/REMOTE_EXECUTION.md](documentation/REMOTE_EXECUTION.md)
 - [Testing](documentation/TESTING.md)
 - [Remote execution](documentation/REMOTE_EXECUTION.md)
 - [Release procedure](documentation/RELEASE.md)
+- [Deployment and rollback](documentation/DEPLOYMENT.md)
 - [Limitations](documentation/LIMITATIONS.md)
 - [Legacy scripts](documentation/LEGACY_TESTS.md)
 
