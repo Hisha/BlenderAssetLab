@@ -106,3 +106,16 @@ Run one test directly:
 Remote execution uses staged snapshots and isolated workspaces; see
 `documentation/REMOTE_EXECUTION.md`. Original SpaceAssetLab directories are
 never used as the staged source.
+
+## Temporary storage and generated artifacts
+
+- Never create temporary staging directories directly in the user's home directory.
+- Use /tmp for short-lived temporary storage.
+- Use /var/tmp when temporary storage must survive a reboot.
+- Use mktemp to create unique temporary directories.
+- Store persistent development artifacts, generated assets, renders,
+  logs and test evidence under the repository's output/ directory.
+- Clean up temporary directories created during an assignment when
+  they are no longer required.
+- Never delete unrelated user files or temporary directories.
+- Never write generated artifacts into protected toolkit installations.

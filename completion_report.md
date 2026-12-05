@@ -1,3 +1,497 @@
+# BAL-006 Incremental Completion Report
+
+**Assignment:** Extended Modeling Components
+
+**Status:** COMPLETE — all eight groups and final cross-host acceptance passed
+**Updated:** 2026-12-05
+
+## Group 1 — Tracks and wheels
+
+`assetlab/modeling/tracks_and_wheels.py` provides nine public functions for
+smooth/treaded tires, road wheels, idlers, rollers, paired visual sprockets,
+capsule paths, pitch-sampled link loops and suspension mounts. Track geometry
+reports requested/actual pitch and exact closure error. Explicit axle and
+world-space attachment conventions support non-axis-aligned configurations.
+These are editable visual assets, not dynamic contact solutions or certified
+mechanisms.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 341 | 0 | 2.828870 s | `20261205T175040Z-6fe73a85` |
+| StoryAI | 4.5.17 LTS | 341 | 0 | 1.974032 s | `20261205T175053Z-ef766786` |
+
+Both executions used the identical staged digest
+`c8eb475d62b86830d98641c41fbfb2ae22c9c81bd2142be34c1a6a9c0351aef8`
+and exited zero. Tests inspect real evaluated Blender geometry, manifoldness,
+finite coordinates, positive signed volume, tread/link counts, arbitrary axes,
+track-plane alignment, pitch, closure, tangent orientation, suspension
+attachments and negative cases.
+
+## Group 2 — Articulated assemblies
+
+`assetlab/modeling/articulated_assemblies.py` provides five public builders for
+limited pivot joints, end-collared boom segments, posed serial booms, pin
+linkages and articulated arms. Relative poses rotate around an explicit world
+axis; the result includes joint empties, parent hierarchy, analytic endpoints,
+limits and attachment points. Optional actuators reuse BAL-005 hydraulic
+engagement validation. Physics and inverse kinematics are intentionally out of
+scope.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 115 | 0 | 0.827177 s | `20261205T175332Z-1c35fea7` |
+| StoryAI | 4.5.17 LTS | 115 | 0 | 0.535689 s | `20261205T175345Z-11e8a47c` |
+
+Both runs used digest
+`d83f8b6e28b3715333086d0735cfa7f725bcdbe8cc3008ea41db6f43e173a15c`
+and exited zero. Tests validate real solid geometry, relative-angle endpoint
+math, pivot preservation, hierarchy, arbitrary axes, closed linkages, joint
+limits, and actual hydraulic extension/engagement. Groups 3–8 and corrected
+BAL-005 previews remain outstanding at this checkpoint.
+
+## Group 3 — Hull geometry
+
+`assetlab/modeling/hull_geometry.py` provides six public section validation,
+profile, loft, taper, curve and shell functions. Oriented sections can vary in
+size, center and normal but must retain equal vertex count and simple topology.
+Open surfaces are explicitly tagged; closed hulls and radial-inset wall shells
+are finite, manifold and outward wound. Radial thickness is not misrepresented
+as a manufacturing-normal offset.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 36 | 0 | 0.213436 s | `20261205T175625Z-c3dec04f` |
+| StoryAI | 4.5.17 LTS | 36 | 0 | 0.215718 s | `20261205T175635Z-f870d6a3` |
+
+Both runs used digest
+`c1677a065c73700ce8920c7c6fcdfd2c0f2547f12b95f8fbf6087e60d2f9791c`
+and exited zero. Tests verify nonuniform and non-axis-aligned sections, curved
+centers, caps, seams, exact radial vertex thickness, boundary counts, positive
+signed volume, and rejection of self-intersection, unequal topology,
+coincident sections and collapsed walls.
+
+## Limited BAL-005 preview correction
+
+The original saved blends were reopened from their retained isolated worker
+jobs; neither source blend nor original preview was overwritten. Preview setup
+removed only saved camera/light objects in memory. A SHA-256 digest covering all
+mesh names, vertex coordinates, polygon indices and world transforms was
+identical before and after setup.
+
+| Asset | Meshes | Preserved materials | Render | Worker run |
+| --- | ---: | --- | ---: | --- |
+| Industrial Actuator Station | 48 | `ActuatorStationHoseRubber`, `ActuatorStationMetal`, `ActuatorStationPaint` | 46.474390 s | `20261205T175918Z-6e4b509e` |
+| Generator Service Walkway | 88 | `GeneratorWalkwayMetal`, `GeneratorWalkwayPaint` | 37.150813 s | `20261205T180024Z-dec2652f` |
+
+Both separate improved PNGs are 1280x960 Cycles CPU renders with 64 samples,
+8 fixed threads, denoising, three-quarter orthographic framing (margin 1.18),
+neutral gray background, key/fill/rim area lights and exposure 0.35. Programmatic
+validation passed file integrity, exact dimensions, opaque alpha and non-uniform
+pixel statistics. The images were not visually inspected.
+
+- Actuator PNG: `output/remote-bal006/20261205T175918Z-6e4b509e/output/bal006/corrected_previews/industrial-actuator-station--standard--improved.png`
+- Walkway PNG: `output/remote-bal006/20261205T180024Z-dec2652f/output/bal006/corrected_previews/generator-service-walkway--compact--improved.png`
+
+## Group 4 — Cabling systems
+
+`assetlab/modeling/cabling_systems.py` provides route validation, endpoint
+connectors, cables, conduit envelopes, parallel bundles and clamps. Bend checks
+measure tangent-length support for the requested circular-fillet radius;
+reversing cusps are rejected. Curves can remain editable or become watertight
+meshes. Conduit wall thickness is recorded layout intent because the visual
+sweep models the outside envelope rather than a hollow wall.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 63 | 0 | 0.381119 s | `20261205T180024Z-689e4b62` |
+| StoryAI | 4.5.17 LTS | 63 | 0 | 0.368328 s | `20261205T175918Z-bd2804d6` |
+
+Tests verify route endpoints, supported bend radii, mesh validity, connector and
+collar geometry, five-cable spacing and centering, arbitrary orientations,
+editable curve mode and invalid/colliding/reversing routes.
+
+## Group 5 — Modular connections
+
+`assetlab/modeling/modular_connections.py` provides immutable attachment
+frames, transformed frames, deterministic mating matrices/object placement,
+bolt patterns, sockets, mounting plates and paired flanges. Local +Z is the
+declared mating normal; source frames are object-local and targets world-space.
+Offset and twist behavior is explicit.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 63 | 0 | 0.700963 s | `20261205T180334Z-8011a78f` |
+| StoryAI | 4.5.17 LTS | 63 | 0 | 0.688193 s | `20261205T180346Z-59730243` |
+
+Both used digest
+`a2869035259659a2f8d7cfdb2aeb5119214228e3ab8c9c8d439a95e87632fd85`
+and exited zero. Tests measure world-space origins/normals, orthonormality,
+offset, twist, repeated deterministic placement, bolt radii/corners, socket and
+plate relationships, bolt counts and flange validity. A focused run exposed
+eight sub-micron degenerate edges after sequential MANIFOLD flange cuts; the
+builder now dissolves only ≤1 μm degeneracies and requires the full closed-solid
+validator to pass rather than weakening acceptance.
+
+## Group 6 — Architectural components
+
+`assetlab/modeling/architectural_components.py` provides modular walls, slabs,
+columns, stairs, platforms and railings by reusing verified structural/access
+parts. Wall openings are actual absent volume assembled from four non-overlap
+solids. Stair rise/run and platform/rail attachments are explicit. No building
+code, load, egress or accessibility certification is claimed.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 92 | 0 | 0.403599 s | `20261205T180625Z-c81819e6` |
+| StoryAI | 4.5.17 LTS | 92 | 0 | 0.399662 s | `20261205T180625Z-fd878641` |
+
+Both used digest
+`842f25f13d40001babfe1f264c19d8bb7057a28f85c0d9aed8a6ee72743485e6`
+and exited zero. Tests cover rotated wall openings, plain walls, tilted slab top
+planes, two column sections, nine measured steps, platform rail relationships,
+path railings and invalid dimensions/orientations. Every intended solid passes
+finite/manifold/positive-volume validation.
+
+## Group 7 — Containers and tanks
+
+`assetlab/modeling/containers_and_tanks.py` provides hollow-panel crates,
+split-door cargo containers, flat/rounded-end cylindrical tank assemblies,
+reinforcement hoops, mounting saddles and open-bore access fittings. Rounded
+heads remain separate editable ellipsoids. Tanks are visual assets without
+pressure rating; access ports model an open neck/flange but explicitly do not
+boolean-cut the tank wall.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 125 | 0 | 0.808411 s | `20261205T180939Z-fe5b9317` |
+| StoryAI | 4.5.17 LTS | 125 | 0 | 0.818456 s | `20261205T180939Z-14dfed54` |
+
+Both used digest
+`84bc548a65104849a466dd309cb1e2ac22eac8ef68e41575a153bb9ace57ec96`
+and exited zero. Tests measure wall/inner dimensions, door gap, rib and hoop
+counts, tank overall length/axis/endpoints, flat and rounded variations, saddle
+placement, port bore/count semantics and every closed part's finite manifold
+positive-volume geometry. Access-flange micro-degeneracies receive the same
+≤1 μm cleanup plus mandatory full validation as Group 5 flanges.
+
+## Group 8 — Tooling components
+
+`assetlab/modeling/tooling_components.py` provides modular attachment sockets,
+open visual excavator buckets, two-jaw grippers, radial claws and segmented
+visual augers. Bucket tooth counts and gripper/claw poses are explicit;
+attachment points and axes use the same conventions as earlier groups. No
+digging/contact simulation, strength analysis or engineering certification is
+claimed.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 211 | 0 | 1.373669 s | `20261205T181200Z-4b42a0ed` |
+| StoryAI | 4.5.17 LTS | 211 | 0 | 0.931025 s | `20261205T181200Z-a8543a35` |
+
+Both used digest
+`745ac520235d40a7d10194914b3450d891c370ac02184c43ca45891ca8775c76`
+and exited zero. Tests validate two bucket sizes/tooth counts, mount alignment,
+gripper jaw and tooth relationships, arbitrary-axis five-finger claw geometry,
+a 50-flight-segment auger, every returned closed solid and invalid inputs.
+
+## Combined demonstration
+
+`tests/modeling/build_extended_demo.py` builds a tracked articulated utility
+machine using tracks/wheels, an oriented hull, serial boom, correctly mated
+bucket, tank, routed cable and modular mounting plate. The final correction
+places the bucket's mount—not its body origin—at the arm tool attachment.
+
+| Worker | Objects | Track links | Attachment error | Pipeline | Time | Run ID |
+| --- | ---: | --- | ---: | --- | ---: | --- |
+| FluxBox | 148 | 50 + 50 | 0.0 m | PASS | 7.153126 s | `20261205T181359Z-b4bcb873` |
+| StoryAI | 148 | 50 + 50 | 0.0 m | PASS | 4.859507 s | `20261205T181359Z-5be16400` |
+
+Both produced an editable `.blend`, FBX, GLB, 384x288 non-uniform opaque PNG
+and independent validation JSON. GLB reimport recovered and compared the actual
+geometry/materials successfully. Blender reimport was verified; Unreal was not.
+The images were programmatically validated and not visually inspected.
+
+FluxBox artifacts:
+`output/remote-bal006/20261205T181359Z-b4bcb873/output/bal006/demo/tracked-articulated-utility-machine--bal006/`
+
+## Final acceptance
+
+| Verification | FluxBox | StoryAI |
+| --- | --- | --- |
+| Expanded modeling suite | 20/20 tests, 2,213 assertions, 0 failures, 34.103791 s | 20/20 tests, 2,213 assertions, 0 failures, 33.886994 s |
+| Modeling run | `20261205T181438Z-635b1354` | `20261205T181438Z-dff7b3cd` |
+| Reference suite | 16/16 tests, 1,051 assertions, 0 failures | 16/16 tests, 1,051 assertions, 0 failures |
+| Reference run | `20261205T181531Z-b74c9c5d` | `20261205T181531Z-0dcd24ac` |
+
+The final code/test snapshot digest used by the aggregate modeling, demo and
+reference runs was
+`d5377ecef8fbcaac82abc75cf7ac8ec863e5d929dfb8a7dd8ba57167080ecf59`.
+The laptop-side non-Blender regression passed 107 tests plus 22 subtests in
+7.66 seconds. The original 12 BAL-005 modeling tests retain all 1,167 reported
+assertions; the eight new independent modules add 1,046 for a 2,213 assertion
+aggregate. The implementation exports 50 new public functions plus the
+`AttachmentFrame` result type across eight new modules.
+
+## Scope and integrity
+
+- All requested BAL-006 groups are implemented in priority order and verified
+  independently before proceeding.
+- All requested baseline modeling functionality and tests remain present.
+- New Boolean-dependent geometry uses the MANIFOLD solver inherited from the
+  verified BAL-005 APIs; `EXACT` does not appear in new modeling code/tests.
+- `VERSION`, original reference modules/tests, accepted worker implementation
+  and protected production installations were not modified.
+- No external assets/code, new dependencies, MCP, authentication, service or
+  infrastructure work was introduced.
+- No commit, push, tag, deployment or release was performed.
+
+# BAL-005 Completion Report
+
+**Assignment:** Advanced Procedural Modeling Toolkit
+
+**Status:** COMPLETE — implementation and cross-host verification passed
+**Completed:** 2026-12-05
+
+## Verified implementation
+
+Group 1 provides ten public structural builders in
+`assetlab/modeling/structural_components.py`. All generated individual parts
+are editable closed solids; compound structures remain separate objects with
+component references and world-space attachment points.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 101 | 0 | 0.422350 s | `20261205T164638Z-cd6e3bae` |
+| StoryAI | 4.5.17 LTS | 101 | 0 | 0.413340 s | `20261205T164721Z-b2a254a9` |
+
+The focused test validates real evaluated Blender geometry, manifold topology,
+finite coordinates, positive signed volumes, multiple sizes and arbitrary
+orientations, expected component/attachment relationships, and invalid inputs
+that must not create scene objects. Both remote runner invocations exited 0.
+
+## Incremental verification history
+
+The following group records were written as implementation progressed. Final
+aggregate, demonstration and regression evidence appears after Group 12.
+
+## Group 2 verification
+
+`assetlab/modeling/armor_panels.py` provides arbitrary polygonal and beveled
+plates, layered stacks, MANIFOLD-only circular/rectangular cutouts, recessed
+plates with optional inserts, segmented plating, and mounting bosses or holes.
+The tests compare cut geometry with analytically expected volume and validate
+every returned solid and assembly relationship.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 61 | 0 | 0.351769 s | `20261205T165138Z-30a0e151` |
+| StoryAI | 4.5.17 LTS | 61 | 0 | 0.366070 s | `20261205T165153Z-24acc9b3` |
+
+Both runner invocations exited 0. Final combined artifacts remain outstanding.
+
+## Group 3 verification
+
+`assetlab/modeling/mechanical_components.py` adds arbitrary-axis shafts,
+collars, bushings, bearing housings, pin joints, hinges, flanges with actual
+bolt holes, couplings, visual spur gears and visual sprockets. Gear and sprocket
+objects are explicitly marked visual-only and are not manufacturing profiles.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 79 | 0 | 0.900604 s | `20261205T165554Z-ad77b63a` |
+| StoryAI | 4.5.17 LTS | 79 | 0 | 0.583197 s | `20261205T165608Z-f780a406` |
+
+Both executions validated real closed solids, positive signed volumes,
+arbitrary axes, tooth counts/derived pitch radius, component relationships and
+negative input cases, and exited 0. Groups 4–12 remain outstanding.
+
+## Group 4 verification
+
+`assetlab/modeling/surface_detailing.py` adds solid fasteners and patterns,
+through-slotted vents, editable louvers and grilles, validated recessed seams,
+raised ribs and compound recessed access details.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 118 | 0 | 0.606707 s | `20261205T165937Z-e414183b` |
+| StoryAI | 4.5.17 LTS | 118 | 0 | 0.593462 s | `20261205T170010Z-c28b22b4` |
+
+Both executions exited 0 after validating every returned solid, component
+counts, density controls, real volume removal for slots/seams and invalid-input
+behavior. Groups 5–12 remain outstanding.
+
+## Group 5 verification
+
+`assetlab/modeling/surface_placement.py` establishes the explicit convention
+local +Z = supplied normal/direction, supplies stable frames and point/segment
+alignment, copy-based linear/grid/radial patterns, and typed raycast results
+with configurable return-or-raise miss behavior.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 45 | 0 | 0.263499 s | `20261205T170223Z-e36954c4` |
+| StoryAI | 4.5.17 LTS | 45 | 0 | 0.260933 s | `20261205T170239Z-6f8b5ef6` |
+
+Tests cover frame handedness, arbitrary directions, fitted segments, linked
+and unlinked copies, all radial orientation modes, actual evaluated ray hits,
+explicit misses, no-move-on-miss and negative inputs. Groups 6–12 remain.
+
+## Group 6 verification
+
+`assetlab/modeling/hydraulic_systems.py` adds barrels, rods with measurable
+engagement, end caps, clevis/pin mounts, articulated cylinders whose extension
+is derived from endpoint distance, and editable or watertight-mesh hoses with
+fittings.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 116 | 0 | 0.517047 s | `20261205T170535Z-ac9edede` |
+| StoryAI | 4.5.17 LTS | 116 | 0 | 0.507650 s | `20261205T170620Z-48538959` |
+
+Tests build closed, mid-stroke and near-full-stroke states, measure extension,
+engagement, endpoints and increasing rod length, validate all solids, and test
+curve/mesh hose modes plus invalid states. Groups 7–12 remain.
+
+## Group 7 verification
+
+`assetlab/modeling/industrial_materials.py` adds configurable painted steel,
+bare and worn metals, rubber, glass, emissive indicators and a standard palette.
+Procedural presets carry explicit baking/export limitation metadata.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 46 | 0 | 0.415422 s | `20261205T170909Z-bcf0de86` |
+| StoryAI | 4.5.17 LTS | 46 | 0 | 0.265996 s | `20261205T170924Z-c2e1ca98` |
+
+Tests inspect Blender 4.5 Principled inputs, procedural noise/bump nodes,
+material tags, seven-preset palette uniqueness, actual mesh assignments and
+invalid-input no-side-effect behavior. Groups 8–12 remain.
+
+## Group 8 verification
+
+`assetlab/modeling/cooling_systems.py` adds radiators, multi-row heat
+exchangers, arbitrary-axis fans with annular housings, rectangular hollow ducts
+and combined slotted vent/duct assemblies.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 150 | 0 | 1.169129 s | `20261205T171155Z-b76e2888` |
+| StoryAI | 4.5.17 LTS | 150 | 0 | 0.794473 s | `20261205T171245Z-c8c13dc0` |
+
+Every returned part was checked as a closed positive-volume solid; tests also
+verify configurable density, component counts, attachments, arbitrary axes and
+invalid inputs. Groups 9–12 remain.
+
+## Group 9 verification
+
+`assetlab/modeling/power_systems.py` adds equipment mounts, arbitrary-axis
+finned motors, fan-cooled generators and mounted power units with couplings and
+named mechanical/electrical/cooling attachments.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 200 | 0 | 1.401490 s | `20261205T171447Z-55a0132c` |
+| StoryAI | 4.5.17 LTS | 200 | 0 | 0.942026 s | `20261205T171501Z-ce47517e` |
+
+Tests validate every solid in motors, generators and both power-unit variants,
+plus component counts, attachments and invalid inputs. Groups 10–12 remain.
+
+## Group 10 verification
+
+`assetlab/modeling/access_systems.py` adds framed doors/hatches with actual
+hinge-axis rotation, arbitrary-endpoint ladders, path handrails, supported
+walkways and removable polygon access panels with bosses or holes.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 190 | 0 | 1.274666 s | `20261205T171707Z-bd66270e` |
+| StoryAI | 4.5.17 LTS | 190 | 0 | 0.858196 s | `20261205T171730Z-a2c506f9` |
+
+Tests validate closed/open door transforms, every solid part, rungs/posts,
+one/two-sided assemblies, mounting modes and invalid inputs. Groups 11–12
+remain.
+
+## Group 11 verification
+
+`assetlab/modeling/asset_finishing.py` adds signed normal checks, disposable
+evaluated-mesh validation, measured duplicate-by-default cleanup, explicit
+in-place opt-in, material management, bounds and collection finishing. Failed
+cleanup candidates and reports are retained on `FinishingError`.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 32 | 0 | 0.423633 s | `20261205T172130Z-59cccfcf` |
+| StoryAI | 4.5.17 LTS | 32 | 0 | 0.272157 s | `20261205T172150Z-92b316a3` |
+
+Tests cover inverted winding, modifier-evaluated topology, loose-vertex cleanup
+without source mutation, explicit in-place cleanup, retained failed candidates,
+material replacement, bounds and full finishing. Group 12 remains.
+
+## Group 12 verification
+
+`assetlab/modeling/asset_pipeline.py` adds deterministic naming, collection
+organization, studio preview setup and a strict pipeline producing editable
+blend, FBX, GLB, validated PNG and JSON metadata. GLB is reimported and compared
+against source geometry and materials; this does not claim Unreal testing.
+
+| Worker | Blender | Assertions | Failures | Test time | Run ID |
+| --- | --- | ---: | ---: | ---: | --- |
+| FluxBox | 4.5.17 LTS | 29 | 0 | 0.806693 s | `20261205T172451Z-0f628578` |
+| StoryAI | 4.5.17 LTS | 29 | 0 | 0.526376 s | `20261205T172505Z-9f9db715` |
+
+Both executions produced and checked non-empty `.blend`, `.fbx`, `.glb`, `.png`
+and validation JSON files. Pre-export validation, exact reimported bounds,
+triangles, signed volume, material presence/color and deterministic naming all
+passed. All twelve implementation groups are now independently verified.
+
+## Final aggregate verification
+
+| Verification | FluxBox | StoryAI |
+| --- | --- | --- |
+| Modeling suite | 12/12 tests, 1,167 assertions, 0 failures, 29.458362 s | 12/12 tests, 1,167 assertions, 0 failures, 19.396267 s |
+| Modeling run | `20261205T173010Z-92ad8972` | `20261205T173051Z-6d270441` |
+| Reference suite | 16/16 tests, 1,051 assertions, 0 failures | 16/16 tests, 1,051 assertions, 0 failures |
+| Reference run | `20261205T173138Z-7ea784fe` | `20261205T173237Z-9e58fe94` |
+| Hardware acceptance | 7/7 PASS, CPU Cycles | 7/7 PASS, CPU Cycles |
+| Acceptance run | `20261205T173441Z-3c3f326f` | `20261205T173456Z-2f759054` |
+
+The final local non-Blender regression passed 107/107 tests in 7.479 seconds.
+All reported remote executions used Blender 4.5.17 LTS and returned exit code
+zero. The aggregate modeling runs used the same staged source digest
+`3d5b7ce34e2e5247520c0c8386f918fe3fa3d6cc528c1a7c30cd60effeae0558`.
+
+## Combined asset demonstrations
+
+`tests/modeling/build_industrial_demo.py` builds two distinct configurations:
+
+- Industrial Actuator Station: a mounted hydraulic actuator and vented power
+  enclosure, 48 source objects, 48/48 objects recovered and 14/14 comparison
+  checks passed on GLB reimport.
+- Generator Service Walkway: a generator installation with framed access,
+  walkway and cooling components, 88 source objects, 88/88 objects recovered
+  and 14/14 comparison checks passed on GLB reimport.
+
+Each configuration produced an editable `.blend`, FBX, GLB, non-uniform PNG
+preview and independent JSON validation report on both workers. FluxBox run
+`20261205T172749Z-90b2b915` completed the assets in 1.703349 s and 2.268519 s;
+StoryAI run `20261205T172854Z-b3d79ce2` completed them in 1.209956 s and
+1.508168 s. Preview validation used file integrity, dimensions, alpha and pixel
+statistics; the images were not visually inspected.
+
+## Scope and integrity
+
+- New code is isolated under `assetlab/modeling`; new tests are under
+  `tests/modeling`.
+- Existing reference modules, original reference tests, `VERSION`, production
+  installations and BAL-004 were not modified.
+- Boolean operations use the MANIFOLD solver with operand/result validation;
+  the EXACT solver is never used.
+- Internal units are meters. FBX/GLB files were reimport-tested in Blender;
+  Unreal compatibility was not independently tested.
+- No commit, push, tag, deployment or production release was performed.
+- Public API guidance, examples, conventions and limitations are documented in
+  `documentation/BAL005_MODELING.md`.
+
 # BAL-003 Completion Report
 
 **Assignment:** Remote Blender Worker Service

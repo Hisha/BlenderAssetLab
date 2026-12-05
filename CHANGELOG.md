@@ -2,6 +2,81 @@
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-05
+
+- Began BAL-006 with reusable tires/treads, road wheels, idlers, rollers,
+  paired visual sprockets, closed pitch-sampled track loops and suspension
+  mounts. Group 1 passes 341/341 real Blender assertions on FluxBox and StoryAI.
+- Added limited pivots, collared boom segments, hierarchical multi-segment
+  booms, pin linkages and hydraulically equipped articulated arms. BAL-006
+  Group 2 passes 115/115 assertions on both Blender workers.
+- Added validated oriented section lofts, tapered/curved bodies, explicit open
+  hulls and closed radial-thickness shells. BAL-006 Group 3 passes 36/36
+  assertions on both Blender workers.
+- Added bend-validated cables/conduits, bundles, connectors and clamps. BAL-006
+  Group 4 passes 63/63 assertions on both Blender workers.
+- Re-rendered both saved BAL-005 demonstration blends to separate 1280x960,
+  64-sample CPU Cycles previews with unchanged mesh geometry/transforms and
+  programmatically validated PNG output.
+- Added explicit attachment frames, deterministic mating transforms, sockets,
+  fastened plates and validated paired flanges. BAL-006 Group 5 passes 63/63
+  assertions on both Blender workers.
+- Added modular walls/openings, slabs, columns, measured stairs, supported
+  platforms and railings. BAL-006 Group 6 passes 92/92 assertions on both
+  Blender workers.
+- Added hollow crates, ribbed cargo containers, flat/rounded visual tanks,
+  hoops, saddles and open-bore access fittings. BAL-006 Group 7 passes 125/125
+  assertions on both Blender workers.
+- Added reusable tool mounts, configurable-tooth buckets, posed grippers,
+  radial claws and segmented augers. BAL-006 Group 8 passes 211/211 assertions
+  on both Blender workers.
+- Completed BAL-006 aggregate verification: 20/20 modeling modules and 2,213
+  assertions on each Blender worker, a 148-object tracked articulated demo with
+  verified GLB reimport, untouched 1,051-assertion reference suites on both
+  workers, and 107 local tests plus 22 subtests.
+- Corrected BAL-005 documentation: public APIs include useful annotations but
+  were not comprehensively type annotated or verified as such.
+
+- Began BAL-005 in the separate `assetlab.modeling` package. Added verified
+  structural beams, hollow/profile members, gussets, brackets, configurable
+  frames, cross bracing, trusses and platforms with arbitrary endpoint support.
+  The focused Group 1 Blender test passes 101/101 assertions on FluxBox and
+  StoryAI using Blender 4.5.17 LTS.
+- Added BAL-005 armor panels with nonrectangular outlines, applied bevels,
+  layers, validated MANIFOLD cutouts/recesses, segments and mounting features.
+  Group 2 passes 61/61 assertions on each Blender worker.
+- Added visual mechanical components: shafts, collars, bushings, bearing
+  housings, pin joints, hinges, flanges, couplings, spur gears and sprockets.
+  Group 3 passes 79/79 assertions on each Blender worker.
+- Added geometric surface detailing for fasteners, vents, louvers, grilles,
+  seams, ribs and recessed access plates. Group 4 passes 118/118 assertions on
+  each Blender worker.
+- Added stable surface frames, point/segment placement, linear/grid/radial
+  patterns and explicit raycast miss handling. Group 5 passes 45/45 assertions
+  on each Blender worker.
+- Added articulated hydraulic cylinders with measured extension/engagement,
+  clevises, caps, rods, hoses and fittings. Group 6 passes 116/116 assertions on
+  each Blender worker.
+- Added industrial Principled presets for paint, metals, rubber, glass and
+  emissive indicators, including procedural export warnings. Group 7 passes
+  46/46 assertions on each Blender worker.
+- Added radiator, heat exchanger, fan, duct and vent assemblies. Group 8 passes
+  150/150 assertions on each Blender worker.
+- Added equipment mounts, motors, generators and coupled power units. Group 9
+  passes 200/200 assertions on each Blender worker.
+- Added hinged doors/hatches, ladders, handrails, walkways and removable access
+  panels. Group 10 passes 190/190 assertions on each Blender worker.
+- Added safe asset finishing with evaluated validation, measured cleanup,
+  material/bounds handling and retained failure evidence. Group 11 passes 32/32
+  assertions on each Blender worker.
+- Added deterministic collection/preview/export pipeline with editable blend,
+  FBX, GLB, validated PNG, JSON metadata and GLB reimport verification. Group 12
+  passes 29/29 assertions on each Blender worker.
+- Completed BAL-005 aggregate verification: 12/12 modeling tests and 1,167
+  assertions on both Blender workers, two combined multi-system asset demos,
+  107/107 local regressions, the protected 1,051-assertion reference suite and
+  all seven hardware acceptance checks on both workers.
+
 - Completed BAL-003 production deployment on FluxBox and StoryAI using
   bal003-prod4. Both workers passed all 31 mandatory production checks,
   with zero failures, zero blocked checks and exit status 0.
