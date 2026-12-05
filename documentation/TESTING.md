@@ -1,5 +1,40 @@
 # Testing
 
+## BAL-003 worker tests
+
+```bash
+python3 -m unittest tests.test_worker_service -v
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+The worker tests use disposable SQLite databases, job trees and release
+fixtures. They exercise a real bounded subprocess, HTTP server, concurrent
+claims, cancellation/timeout/process-tree behavior and artifact validation.
+When the host cannot create Bubblewrap namespaces or delegated cgroups, negative
+tests verify execution fails closed. Production acceptance uses
+`scripts/worker_production_acceptance.py`; infrastructure readiness is checked
+before dependent job submissions, every mandatory probe must pass, and blocked
+mandatory tests force overall failure while still producing a JSON report.
+
+The original BAL-003 production-readiness baseline was 91/91 tests. Prod2
+passed 96/96; the prod3 suite passes 101/101 tests, including focused trusted
+command, empty artifact, cgroup event, unsafe-output and acceptance regressions.
+The final BAL-003 regression suite passes 107/107 tests. New focused cases use the actual hardware
+report shape (which intentionally has no top-level status), reject missing,
+extra, malformed and contradictory seven-check reports, preserve the reference
+suite's exact status/1,051 requirements, verify the service-wide RLIMIT policy,
+and syntax-check the expanded errno/task/cleanup process probe.
+On 2026-12-05, fresh protected v1.0.0 reference suites
+passed on FluxBox and StoryAI with 1,051/1,051 assertions and zero failures on
+Blender 4.5.17 LTS; both seven-check hardware suites also passed. These direct
+protected-toolkit runs establish regression health, not `bal003-prod3` service
+acceptance. Owner deployment is now complete, and both FluxBox and StoryAI passed all 31 mandatory production acceptance checks with zero failures and zero blocked checks.
+
+For prod4, fresh protected runs again passed 1,051 assertions and 7/7 hardware
+checks on both workers. The complete production client contains 31 mandatory
+checks. A PID pass requires errno 11 from the bounded workload, positive job
+`pids.events:max`, an exact requested `pids.max`, and complete child reaping.
+
 ## Full reference suite
 
 ```bash

@@ -1,3 +1,25 @@
+# BAL-003 Progress
+
+**Status: COMPLETE — 2026-12-05**
+
+- Implemented the persistent authenticated remote Blender worker service.
+- Added immutable service deployment, exact toolkit pinning and integrity checks.
+- Implemented Bubblewrap isolation, bounded tmpfs and cgroup-v2 enforcement.
+- Added automated production acceptance and independent artifact validation.
+- Corrected production defects through bal003-prod4.
+- Corrected the final acceptance-client and local process-control test fixtures.
+- Final local regression: 107/107 PASS in 7.567 seconds.
+- FluxBox production acceptance: 31/31 PASS, exit 0.
+- StoryAI production acceptance: 31/31 PASS, exit 0.
+- Both workers passed 1051 reference assertions and all seven hardware checks.
+- All mandatory isolation and resource-enforcement checks passed.
+- Both production services are active and enabled at boot.
+- Both APIs remain bound exclusively to 127.0.0.1:8765.
+- Production evidence collected and checksum-verified on Nitro5Laptop.
+- Original toolkit VERSION, references, tests and v1.0.0 tag preserved.
+- Remaining limitations are documented in completion_report.md.
+- BAL-004 is the next assignment.
+
 # BAL-002 Progress
 
 - Read `assignments/BAL-002.md`, `AGENTS.md`, existing release/remote/testing

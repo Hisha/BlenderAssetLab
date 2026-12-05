@@ -2,9 +2,8 @@
 
 BlenderAssetLab v1.0.0 is the portable successor to the SAL-001 reference
 toolkit. It contains 15 verified Blender 4.5.17 LTS reference modules, their
-independent headless tests, an integration scene, and a laptop-side remote test
-runner. This release is a repository and portability foundation; it does not add
-modeling features or a worker service.
+independent headless tests, an integration scene, release tooling, a laptop-side
+remote test runner and the unreleased BAL-003 worker-service implementation.
 
 ## Requirements
 
@@ -33,6 +32,9 @@ scripts/remote_test_runner.py
 scripts/bal_release.py   deterministic release builder/verifier
 scripts/baladmin.py      owner-reviewable install/activate/rollback CLI
 config/workers.example.json
+config/worker.example.json  persistent worker configuration
+deployment/             systemd service definition
+examples/               deterministic worker asset demo
 documentation/
 ```
 
@@ -94,6 +96,38 @@ installed acceptance procedures passed 1,051/1,051 suite and 7/7 acceptance on
 both workers, executed as `bal`. Review the security model and owner-operated
 commands in
 [documentation/DEPLOYMENT.md](documentation/DEPLOYMENT.md).
+
+## Remote worker service (BAL-003, unreleased)
+
+The Python 3.10-compatible worker provides a bearer-authenticated `/api/v1`
+HTTP API, durable SQLite queue, configurable concurrency, exact toolkit pinning,
+timeouts/cancellation/restart recovery, logs and checksummed artifacts. It
+supports the installed reference suite, hardware acceptance and submitted
+Blender Python asset jobs. Production jobs are fail-closed unless the Bubblewrap
+namespace boundary and delegated cgroup-v2 controls are functional. All
+job-writable paths share a size-capped tmpfs; there is no unrestricted command
+endpoint or unsafe fallback.
+
+```bash
+python3 scripts/bal_worker.py --config config/worker.json --check-config
+python3 scripts/bal_worker.py --config config/worker.json
+```
+
+Do not use the example token path without creating a private mode-0600 token.
+The built-in listener has no TLS and defaults to loopback; use an SSH tunnel or
+a reviewed TLS reverse proxy. The BAL-003 prod4 correction passes 106 local
+regressions; fresh protected v1.0.0 runs pass 1,051/1,051 reference assertions
+and 7/7 hardware checks on both workers. The immutable `bal003-prod4` snapshot
+is verified, but deployment and complete installed-service acceptance still require
+the owner commands below. The protected v1.0.0 toolkit was not changed.
+
+- [Worker API and execution contract](documentation/WORKER_API.md)
+- [OpenAPI 3.1 schema](documentation/worker-api-v1.openapi.json)
+- [Security model and verified limitations](documentation/WORKER_SECURITY.md)
+- [BAL-003 prod2 root-cause evidence](documentation/BAL003_PROD2_ROOT_CAUSE.md)
+- [BAL-003 prod3 root-cause evidence](documentation/BAL003_PROD3_ROOT_CAUSE.md)
+- [BAL-003 prod4 root-cause evidence](documentation/BAL003_PROD4_ROOT_CAUSE.md)
+- [Owner deployment, operations and rollback](documentation/WORKER_DEPLOYMENT.md)
 
 ## Documentation
 

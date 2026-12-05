@@ -1,3 +1,163 @@
+# BAL-003 Completion Report
+
+**Assignment:** Remote Blender Worker Service
+**Completed:** 2026-12-05
+**Final result:** PASS — implementation, production deployment and acceptance complete.
+**Production service version:** bal003-prod4
+
+## 1. Implemented functionality
+
+- Authenticated, versioned HTTP API and OpenAPI specification.
+- Persistent SQLite job queue and enforced job lifecycle.
+- Exact installed toolkit version pinning and integrity verification.
+- Reference suite, hardware acceptance and submitted Blender Python jobs.
+- Job cancellation, execution timeouts and interrupted-job recovery.
+- Safe artifact inventory, SHA-256 verification and authenticated retrieval.
+- Bubblewrap filesystem, user, PID and network isolation.
+- Hard aggregate writable-storage limits using bounded tmpfs.
+- Delegated cgroup-v2 memory and PID enforcement.
+- Process-tree termination and descendant cleanup.
+- Immutable, versioned service-code deployment and rollback tooling.
+- Dedicated unprivileged balworker service account.
+- Hardened systemd service and production acceptance client.
+
+## 2. Production deployment
+
+Both FluxBox and StoryAI run:
+
+- Ubuntu 22.04.5 LTS.
+- Blender 4.5.17 LTS.
+- Bubblewrap 0.6.1.
+- Protected BlenderAssetLab toolkit v1.0.0.
+- Worker service bal003-prod4.
+- Dedicated balworker account.
+- HTTP API bound exclusively to 127.0.0.1:8765.
+- One concurrent job per worker by default.
+
+Production service code is installed under:
+
+    /opt/blenderassetlab-worker/versions/bal003-prod4
+
+The active service symlink resolves to that immutable installation.
+
+Both systemd services are active and enabled at boot.
+Actual reboot recovery has not been tested.
+
+Privileged installation and service activation were performed by the owner.
+
+## 3. Final verification
+
+| Verification | FluxBox | StoryAI |
+| --- | --- | --- |
+| Production acceptance | 31/31 PASS | 31/31 PASS |
+| Reference assertions | 1051/1051 | 1051/1051 |
+| Hardware acceptance | 7/7 | 7/7 |
+| Asset generation | PASS | PASS |
+| Independent asset validation | PASS | PASS |
+| Artifact checksum verification | PASS | PASS |
+| Authentication and input validation | PASS | PASS |
+| Filesystem and network isolation | PASS | PASS |
+| CPU, memory, PID and storage limits | PASS | PASS |
+| Timeout and cancellation cleanup | PASS | PASS |
+| Unsafe artifact rejection | PASS | PASS |
+| Toolkit integrity before and after | PASS | PASS |
+| Acceptance exit status | 0 | 0 |
+
+Combined production acceptance: 62/62 PASS.
+No mandatory checks failed or were blocked.
+
+Final local regression: 107/107 PASS in 7.567 seconds.
+
+## 4. Production corrections
+
+The production review identified and corrected:
+
+- Bubblewrap 0.6.1 incompatibility with the --size option.
+- Delegated cgroup initialization and the no-internal-process rule.
+- Acceptance-client API envelope parsing.
+- ProcSubset compatibility with Bubblewrap.
+- Trusted-runner command construction.
+- Artifact streaming and unsafe-node diagnostics.
+- Descriptor-access probe semantics.
+- Aggregate-memory enforcement verification.
+- Hardware acceptance report schema validation.
+- UID-wide RLIMIT_NPROC interference with per-job PID enforcement.
+- CPU acceptance workload startup timing.
+- Local process-control fixture dependence on existing desktop UID tasks.
+
+Historical root-cause documentation is retained.
+
+The final acceptance-client corrections did not require another
+production service-code revision.
+
+## 5. Approved service snapshot
+
+Service version: bal003-prod4
+Snapshot inventory: 18 files.
+
+Archive SHA-256:
+
+    d8e7b397bb28b7557ef1c9255b81703d95d1585224e91f59eeb7cce4a02f4791
+
+Inventory SHA-256:
+
+    2214d0b79f81d219b241ac5921437186d5af9437be90c383864970fa75fba3af
+
+Final acceptance-client SHA-256:
+
+    3a747053841fee6b07cb0ad82c4ae1c26c3d7fdadce007c288bce9f5864a1ee9
+
+## 6. Production evidence
+
+Evidence is retained under output/evidence/BAL-003/.
+
+Final FluxBox acceptance report SHA-256:
+
+    2ab7a6b307d3bdb5c86a90b583155ebe96f7dfe0bda410b13dc78b2e2094d1e8
+
+Final StoryAI acceptance report SHA-256:
+
+    790255da967b026ee14ee4ad7039948594187f29ec53a989caefd2cf1a8840e6
+
+Both reports were collected and independently checksum-verified
+on Nitro5Laptop. The evidence inventory also includes earlier
+integration evidence, final toolkit integrity reports, acceptance
+logs and the final local regression log.
+
+Generated evidence remains excluded from Git.
+
+## 7. Protected toolkit
+
+VERSION remains 1.0.0.
+
+The original v1.0.0 tag resolves to:
+
+    254e1e5859570ebec1c48be3711a76ae45fae308
+
+The protected 56-file toolkit inventory remains unchanged on both
+workers. Original reference modules, reference tests and hardware
+acceptance implementation remain unchanged by BAL-003.
+
+## 8. Remaining limitations
+
+- HTTP remains loopback-only; remote clients require SSH tunneling
+  or a separately reviewed secure transport.
+- Successful security probes do not establish absolute sandbox security.
+- CPU time limits are per-process; wall timeout and cgroup cleanup
+  constrain the complete job lifecycle.
+- Persistent storage retention and capacity require operational monitoring.
+- SQLite connection lifecycle warnings remain a maintenance item.
+- Automatic service startup following an actual reboot is untested.
+- Client/OpenCode integration is deferred to BAL-004.
+
+## 9. Final disposition
+
+BAL-003 implementation and production acceptance: COMPLETE.
+
+Both production workers are ready for BAL-004 client integration.
+No additional production service revision is required by the
+completed acceptance results.
+
 # BAL-002 Completion Report
 
 **Assignment:** Versioned toolkit deployment and protection
@@ -426,3 +586,46 @@ No commit, push, tag, release, GitHub change, installation, sudo, daemon or
 worker service. No original SpaceAssetLab files or shared storage were modified.
 The only remote cleanup was removal of the temporary `/tmp/bal001-baseline`
 staging artifact created during this task; per-run workspaces were left intact.
+# BAL-003 Production Correction — 2026-12-05
+
+## Prod3 final execution corrections
+
+`bal003-prod3` is implemented, tested and packaged but not installed. Trusted
+jobs now select the executed sandbox runner rather than its bind destination;
+artifact errors preserve execution identity and distinguish symlink, hardlink,
+FIFO and transport failures. Job responses include bounded cgroup counters,
+and acceptance requires exact 1,051/1,051 and 7/7 reports, SIGXCPU, OOM-kill and
+PID-limit events, and empty descendant cgroups after timeout/cancellation.
+
+- Local automated result: 101/101 PASS.
+- FluxBox and StoryAI isolated toolkit regressions: 1,051/1,051 and 7/7 each.
+- FluxBox corrected trusted-runner component: exit 0, 7/7, five artifacts.
+- FluxBox descriptor component: fds 0-3 enumerable, zero reopenable.
+- Final archive: `7807ae2e8598f499a2dfc272de25385def658d89d59824c0fe9183eb7ad88179`.
+- Final inventory: `0ef87c4e07530301f76ded85dc973fdc17b2e90f47675e33ecf62119fef7d8a3`.
+- Production acceptance is not claimed; owner deployment and the complete
+  installed-service procedure remain outstanding.
+
+The `bal003-prod2` implementation, regressions, immutable snapshot, deployment
+commands and rollback procedure are complete. Production installation was not
+modified; BAL-003 remains incomplete until owner deployment and full service
+acceptance on FluxBox and StoryAI.
+
+- Root cause A: Bubblewrap 0.6.1 rejects prod1's unsupported `--size` option.
+  The worker never requested a cgroup namespace, and the corrected full probe
+  passes on FluxBox under transient systemd `RestrictNamespaces=~cgroup`.
+- Root cause B: the API PID occupied the delegated root while
+  `cgroup.subtree_control` was empty. Prod2 moves it to `api`, enables
+  `memory pids`, and validates real child limit writes and kill support.
+- Defects C/D: the acceptance client now parses `releases`/`jobs` envelopes,
+  gates execution on readiness, records blocked tests, requires execution-phase
+  evidence and always finalizes handled failures plus toolkit integrity checks.
+- Local automated tests: 96/96 PASS in 7.445 s.
+- FluxBox and StoryAI protected regressions: 1,051/1,051 reference assertions
+  and 7/7 hardware checks on each, with zero failures.
+- Snapshot: 18 files; archive SHA-256
+  `8034b0c5c8676782542aaadd2617375e1894f9a25d7598cb2b03affc680e5f82`;
+  inventory SHA-256
+  `9b70512d2168e4feacc809ffbd3e7155f23233b04a066667af44f80a19956414`.
+- Production acceptance is not claimed. StoryAI still lacks the worker service,
+  and FluxBox still runs `bal003-prod1` pending owner action.

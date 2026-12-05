@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+- Completed BAL-003 production deployment on FluxBox and StoryAI using
+  bal003-prod4. Both workers passed all 31 mandatory production checks,
+  with zero failures, zero blocked checks and exit status 0.
+- Final acceptance-client corrections and local process-control fixture
+  adjustments bring the complete local regression suite to 107/107 PASS.
+- Both production services are active, enabled at boot and bound exclusively
+  to loopback. Final production evidence is collected and checksum-verified.
+- Protected toolkit v1.0.0 remains unchanged. BAL-004 client integration
+  is the next assignment.
+
+- Implemented the BAL-003 persistent remote Blender worker: authenticated
+  versioned HTTP API, SQLite queue/state machine, configurable concurrency,
+  cancellation/timeouts/restart recovery, exact release verification, safe
+  inputs/logs/checksummed artifacts, explicit retention cleanup and structured
+  errors.
+- Added a fail-closed Bubblewrap backend for submitted Blender Python with
+  mount/PID/user/network namespaces, dropped capabilities and CPU/memory/process/
+  file/wall limits. Missing namespace support disables submitted scripts rather
+  than falling back to unsandboxed execution.
+- Added example configuration, hardened systemd unit, OpenAPI schema, deployment/
+  security/API documentation, a minimal smoke client and deterministic Blender
+  demo with independent artifact validation.
+- Added 24 BAL-003 automated tests; the combined local suite passes 79 tests and
+  retains all 55 BAL-002 regressions. Unprivileged API/Blender smoke tests passed
+  on FluxBox and StoryAI; production service/sandbox deployment remains pending
+  owner approval because Bubblewrap is not installed on the workers.
+- Production-readiness hardening adds a size-capped tmpfs for all job-writable
+  storage, delegated per-job cgroup-v2 memory/pids enforcement, cgroup-wide
+  termination, race-resistant artifact downloads, hardlink rejection and
+  stricter fail-closed capability reporting.
+- Added a machine-readable production acceptance client and deterministic
+  allowlisted service-code snapshot/inventory tooling. Final local regressions
+  pass 91/91; fresh reference suites pass 1,051/1,051 on both workers.
+- Corrected the first BAL-003 production deployment for Ubuntu 22.04
+  Bubblewrap 0.6.1 by replacing its unsupported `--size` argument with an outer
+  private size-bounded tmpfs, retaining all systemd namespace restrictions and
+  fail-closed behavior.
+- Corrected cgroup-v2 delegation initialization for the no-internal-process
+  rule, added real controller/limit readiness probes and sanitized diagnostics,
+  and retained aggregate memory/PID enforcement plus cgroup-wide cleanup.
+- Corrected production acceptance API envelopes and failure handling: readiness
+  gates dependent jobs, mandatory BLOCKED tests fail overall, enforcement tests
+  require execution evidence, and handled failures still write JSON reports.
+  The expanded local suite passes 96/96; protected toolkit regressions pass
+  1,051/1,051 and 7/7 on both workers. `bal003-prod2` is built but not deployed.
+- Prepared `bal003-prod3`: fix trusted Bubblewrap command construction, retain
+  metadata on artifact collection failure, accept legitimate empty files while
+  specifically rejecting unsafe nodes, capture cgroup memory/PID/cleanup
+  counters, and require exact enforcement/report evidence in production
+  acceptance. The permanent unit uses `ProcSubset=all`; 101/101 local tests and
+  fresh 1,051/1,051 plus 7/7 runs pass on both workers. Production acceptance
+  remains owner-executed and is not claimed.
+- Prepared `bal003-prod4` for the final two prod3 failures. Hardware acceptance
+  now validates its real seven-test schema without requiring the reference
+  suite's top-level status. Per-job cgroup `pids.max` is authoritative while
+  UID-wide `RLIMIT_NPROC` uses the fixed administrator service ceiling; the
+  process probe records errno/task/cleanup evidence and acceptance requires a
+  positive cgroup max event. Local regressions pass 106/106 and protected
+  1,051-assertion plus 7/7 runs pass on both workers.
+
 - Added deterministic release packages built from committed Git objects with a
   strict allowlist, SHA-256 inventory, content digest and sidecar manifest.
 - Added archive verification that rejects tampering, missing/extra files,

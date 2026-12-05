@@ -1,0 +1,50 @@
+[Unit]
+Description=BlenderAssetLab remote Blender worker
+After=network.target local-fs.target
+ConditionPathIsReadWrite=/var/lib/blenderassetlab/worker
+ConditionPathIsDirectory=/opt/blenderassetlab/versions/1.0.0
+
+[Service]
+Type=simple
+User=balworker
+Group=baljobs
+UMask=0027
+WorkingDirectory=/opt/blenderassetlab-worker/current
+ExecStart=/usr/bin/python3 /opt/blenderassetlab-worker/current/scripts/bal_worker.py --config /etc/blenderassetlab/worker.json
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+KillMode=control-group
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=no
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=all
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+RestrictNamespaces=~cgroup
+ReadWritePaths=/var/lib/blenderassetlab/worker
+ReadOnlyPaths=/opt/blender /opt/blenderassetlab /opt/blenderassetlab-worker/current /etc/blenderassetlab
+InaccessiblePaths=/root /home /mnt /media /srv
+TasksMax=512
+MemoryMax=40G
+Delegate=memory pids
+LimitNOFILE=4096
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
