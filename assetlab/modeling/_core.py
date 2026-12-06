@@ -178,8 +178,9 @@ class Assembly:
         if parent is None:
             parent = bpy.data.objects.new(self.name, None)
             bpy.context.scene.collection.objects.link(parent)
-        for obj in self.objects:
-            world = obj.matrix_world.copy()
+        bpy.context.view_layer.update()
+        worlds = [obj.matrix_world.copy() for obj in self.objects]
+        for obj, world in zip(self.objects, worlds):
             obj.parent = parent
             obj.matrix_world = world
         bpy.context.view_layer.update()

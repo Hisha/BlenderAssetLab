@@ -42,6 +42,8 @@ non-finite or non-positive dimensions before creating geometry.
 | `architectural_components` | `modular_wall`, `floor_slab`, `column`, `staircase`, `architectural_platform`, `railing` |
 | `containers_and_tanks` | `crate`, `cargo_container`, `cylindrical_tank`, `mounting_saddles`, `access_port` |
 | `tooling_components` | `mounting_interface`, `excavator_bucket`, `gripper`, `claw`, `auger` |
+| `mechanical_assembly` | `MechanicalAssembly`, `Component`, `Attachment`, `Mate`, `Joint`, `Actuator`, `parent_preserving_world`, `load_assembly` |
+| `assembly_validation` | `read_manifest`, `validate_assembly`, `validate_motion` |
 
 Use Python `help(function)` or inspect the source for complete signatures and
 defaults. Public APIs have docstrings, but BAL-005 is not fully type annotated;
@@ -156,6 +158,174 @@ report = asset_pipeline.export_asset(
 assert report["status"] == "PASS"
 ```
 
+## Mechanical assembly quick start
+
+`mechanical_assembly` is a small facade over existing `_core`, `modular_connections`,
+`articulated_assemblies` and `hydraulic_systems` builders. It does not replace
+those APIs; it adds named components, attachments, mates, joints, dynamic
+actuators and named poses. `assembly_validation` is independent: it never imports
+the builder and validates the saved manifest against evaluated scene geometry.
+
+Coordinate and transform conventions:
+
+- All positions and lengths are meters in Blender's right-handed, Z-up space.
+- An attachment is component-root local (or part local when `part=` is passed).
+  Its local **+Z is the outward mating normal** and local **+Y is the up hint**.
+- `mate` aligns the source attachment's +Z/+Y with the target attachment and
+  **intentionally moves the source component**. All other objects keep their
+  world transforms.
+- `add_joint` uses a parent-local `origin` and `axis`. The child root receives
+  exactly one joint parent; missing `origin` uses the child's current rest
+  translation.
+- Object scale must be unit; unsupported non-unit scale is rejected.
+
+```python
+import bpy
+from assetlab.modeling.mechanical_assembly import MechanicalAssembly
+from assetlab.modeling import assembly_validation as av
+
+asm = MechanicalAssembly("TransferLinkage")
+asm.add_component("base", [base_mesh], stationary=True)
+asm.add_component("arm", [arm_mesh])          # world transform is preserved
+
+# Named frames: origin/normal/up_hint are component-root local.
+asm.add_attachment("base", "hinge", (0, 0, 0.6), (0, 0, 1), (0, 1, 0))
+asm.add_attachment("base", "ram_base", (0.2, 0, 0.25), (0, 0, 1), (0, 1, 0))
+asm.add_attachment("arm", "root", (0, 0, 0), (0, 0, 1), (0, 1, 0))
+asm.add_attachment("arm", "ram_rod", (1.2, 0, 0), (0, 0, 1), (0, 1, 0))
+
+asm.mate("arm", "root", "base", "hinge")      # moves only "arm"
+asm.add_joint("hinge", "base", "arm", origin=(0, 0, 0.6), axis=(0, 1, 0),
+              limits_degrees=(-20, 30), angle_degrees=0.0)
+asm.connect_actuator(
+    "lift", "base", "ram_base", "arm", "ram_rod",
+    barrel_length=0.80, stroke=0.50, min_engagement=0.15,
+    barrel_radius=0.10, rod_radius=0.04,
+)
+
+asm.define_pose("default", {"hinge": 0.0}, default=True)
+asm.define_pose("raised", {"hinge": 20.0})
+asm.apply_pose("raised")                      # updates joints and actuators
+assert asm.measure_actuator("lift")["engagement_m"] > 0.0
+asm.apply_pose("default")
+
+manifest = asm.save("assembly_manifest.json") # also a blend text datablock
+saved_report = av.validate_saved_assembly(av.read_manifest())
+assert saved_report["status"] == "PASS"  # inspect the opened blend unchanged
+pose_report = av.validate_pose_transition(manifest, "raised")
+assert pose_report["status"] == "PASS"   # generated pose, then restored
+av.validate_motion(manifest, "default", "raised")
+```
+
+Exact signatures and returns (from the module; defaults in meters/degrees):
+
+```python
+MechanicalAssembly(name: str)
+add_component(name, parts=None, *, root=None, location=(0, 0, 0),
+              rotation: Matrix | None = None, stationary=False,
+              metadata=None) -> Component
+add_attachment(component, name, origin=(0, 0, 0), normal=(0, 0, 1),
+               up_hint=(0, 1, 0), *, part=None) -> Attachment
+attachment_world(component, name) -> modular_connections.AttachmentFrame
+mate(source_component, source_attachment, target_component, target_attachment,
+     *, offset=0.0, twist_degrees=0.0, record=True) -> Mate
+add_joint(name, parent, child, *, kind="REVOLUTE", origin=None,
+          axis=(0, 0, 1), limits_degrees=(-90.0, 90.0),
+          angle_degrees=0.0) -> Joint
+connect_actuator(name, component_a, attachment_a, component_b, attachment_b,
+                 *, barrel_length, stroke, rod_length=None,
+                 min_engagement=0.10, barrel_radius=0.10, rod_radius=0.04,
+                 cap_width=0.025, pin_radius=0.030, material=None,
+                 rod_material=None) -> Actuator
+define_pose(name, angles: dict[str, float], *, default=False) -> None
+apply_pose(pose: str | dict[str, float]) -> dict[str, float]
+measure_actuator(name) -> dict[str, float]
+save(path=None) -> dict
+load_assembly(text_name="BAL_ASSEMBLY_MANIFEST") -> MechanicalAssembly
+read_manifest(text_name="BAL_ASSEMBLY_MANIFEST", path=None) -> dict
+validate_assembly(manifest, pose=None, *, tolerances=None,
+                  check_geometry=True, restore=True) -> dict
+validate_saved_assembly(manifest, *, tolerances=None,
+                        check_geometry=True) -> dict
+validate_pose_transition(manifest, pose, *, tolerances=None,
+                          check_geometry=True, restore=True) -> dict
+validate_motion(manifest, before_pose, after_pose, *, restore=True) -> dict
+```
+
+`Component` exposes `name`, `root`, `parts`, `attachments`, `stationary` and
+`metadata`. `Attachment` exposes `name`, `component`, `matrix`, `origin`,
+`normal` and `up_hint`. `Mate`, `Joint` and `Actuator` expose the fields recorded
+in the manifest (`Joint.angle` is the current angle). `apply_pose` returns the
+applied angle mapping. `measure_actuator` returns `mount_distance_m`,
+`extension_m` and `engagement_m`. Validation returns the
+`blenderassetlab.assembly-validation.v1` report described below.
+
+Save/reopen contract:
+
+- `save()` writes `blenderassetlab.mechanical-assembly.v1` JSON to the
+  `BAL_ASSEMBLY_MANIFEST` text datablock and optionally to a file. The manifest
+  records component roots/parts/rest transforms, attachments, mates, joints,
+  actuator lengths and rigid part-local actuator geometry, poses and tolerances.
+- It contains no executable script and is not auto-run.
+- `load_assembly()` reconstructs the wrapper against the already saved scene;
+  it does not rebuild meshes. `av.read_manifest()` reads the same text block or a
+  JSON file without importing the builder.
+- Call `apply_pose("default")` before saving or exporting so the stored rest
+  state and exported default pose agree.
+
+Validation contract:
+
+- Saved-asset acceptance is read-only:
+  `validate_saved_assembly(manifest, *, tolerances=None,
+  check_geometry=True)` inspects the incoming scene exactly as opened. It does
+  not apply a pose, change object transforms or hierarchy, edit mesh geometry,
+  or mutate the manifest. Call it before any generated-pose checks and reject
+  the asset if it fails.
+- `validate_pose_transition(manifest, pose, *, tolerances=None,
+  check_geometry=True, restore=True)` is a separate generated-pose operation.
+  It applies the declared default and requested pose to measure generated
+  geometry, then restores incoming object transforms by default, including on
+  an unsuccessful transition. Invalid pose definitions may raise; restoration
+  still occurs.
+- `validate_assembly(manifest, pose=None, *, tolerances=None,
+  check_geometry=True, restore=True)` is retained for compatibility. With
+  `pose=None`, it performs read-only saved-state validation. With a pose, it
+  first validates the incoming saved state and then validates the generated
+  transition. The report includes `saved_state` and `pose_transition` subreports;
+  its overall status fails if either fails. Existing top-level checks and
+  measurement keys remain available.
+- All reports include `status`, `checks`, `measurements` and `failures`; each
+  failed check records measured/expected values and a reason.
+- It validates component/part existence, parent hierarchy, attachment
+  orthonormality, mates, joint origins/axes/limits, stationary roots, actuator
+  mount error (default <= 0.02 m), barrel/rod axis error (default <= 1 degree),
+  fixed barrel/rod lengths, positive engagement, stroke bounds and evaluated
+  closed-solid geometry.
+- `validate_motion(manifest, before_pose, after_pose)` verifies stationary roots
+  and that joint children and descendants actually move.
+- New assemblies tag component roots, joint markers, mate records and actuator
+  parts. Saved-state acceptance compares that scene inventory with the manifest
+  so deleting an entire tagged component, joint, mate or actuator record fails
+  instead of silently narrowing validation. Older untagged BAL-008 files remain
+  readable; for those files, omitted whole records cannot be inferred, although
+  every record still present is checked for missing endpoints and geometry.
+- Save acceptance expects the editable asset to be saved in its declared
+  default pose. Pose-transition checks are not a substitute for validating that
+  incoming saved state.
+
+Common parenting mistakes:
+
+- Do not assign `child.parent = root` after world-space construction without
+  preserving world transforms. Use `add_component`, `mate` or
+  `parent_preserving_world`; a raw assignment changes the child's world matrix.
+- Do not read `matrix_world` immediately after changing a parent and before a
+  dependency-graph update. Call `bpy.context.view_layer.update()` or use these
+  APIs, which update explicitly.
+- Do not mate a component into its own descendant or give a child two joint
+  parents; both are rejected before mutation.
+- Do not pass world-space attachment origins to `add_attachment` unless using
+  `part=`; plain origins are component-local.
+
 ## Validation and cleanup
 
 `asset_finishing.cleanup_object` works on a duplicate unless `in_place=True` is
@@ -197,6 +367,20 @@ places at the ray origin or world origin.
   access-port necks have real bores but do not cut the tank wall.
 - Buckets, grippers, claws and augers are editable visual layout tools, not
   simulated or engineering-certified ground/contact mechanisms.
+- `MechanicalAssembly` is deterministic articulation and constraint geometry,
+  not a physics engine. It does not perform collision detection, inverse
+  kinematics, load analysis or hydraulic pressure/flow simulation.
+- Actuator barrel and rod are rigid groups that follow their mount frames; the
+  rod telescopes inside the barrel without boolean cuts or fluid geometry.
+  Validation measures endpoints, axes, lengths, engagement and stroke, not
+  contact or sealing.
+- `mate` moves the source component by design. Passing `record=False` omits the
+  mate from the manifest, so it will not be independently revalidated.
+- The validator measures evaluated transforms and named object landmarks. It
+  does not infer connectivity between arbitrary meshes that merely share an
+  assembly name.
+- Procedural noise/bump materials are not faithfully exported to GLB; use
+  scalar Principled materials when exported colour fidelity is required.
 
 ## Headless verification
 
@@ -214,3 +398,27 @@ independent validation JSON artifacts below `BAL_OUTPUT_DIR/bal005/demo/`.
 `tests/modeling/build_extended_demo.py` builds the BAL-006 tracked articulated
 utility machine and writes editable/export/preview/validation artifacts below
 `BAL_OUTPUT_DIR/bal006/demo/`.
+
+BAL-008 adds focused assembly tests, an independent reopened validator and two
+general-purpose demonstrations:
+
+```bash
+/path/to/blender-4.5.17 --background --factory-startup --python-exit-code 1 \
+  --python tests/modeling/test_mechanical_assembly.py
+
+/path/to/blender-4.5.17 --background --factory-startup --python-exit-code 1 \
+  --python tests/modeling/test_assembly_validation.py
+```
+
+`tests/modeling/build_bal008_demos.py` builds an articulated industrial transfer
+linkage and a deployable sensor mast on a rotated/tilted support. It writes
+editable `.blend`, manifest JSON, default/alternate pose evidence, validated
+studio preview, FBX and GLB files, and a source geometry snapshot below
+`BAL_OUTPUT_DIR/bal008/demos/`.
+
+`tests/modeling/validate_bal008_demo.py` reopens each saved blend in a fresh
+process, validates default, alternate and motion reports, and checks that the
+saved default state is restored. `tests/modeling/reimport_bal008_demo.py`
+independently reimports FBX and GLB and compares object count, world dimensions,
+bounds, triangle count, signed volume and material colours. Reports are written
+next to the demo artifacts under `output/BAL-008/`.

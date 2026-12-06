@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-05
+
+- Split saved-state acceptance from generated-pose validation in
+  `assembly_validation`: `validate_saved_assembly()` is read-only and measures
+  the incoming scene before any pose/correction; `validate_pose_transition()`
+  explicitly applies a pose and restores incoming transforms. The compatible
+  `validate_assembly(manifest, pose)` path now reports both stages and cannot
+  pass a corrupted saved blend merely because a pose repairs it.
+- Added save/reopen regression fixtures for displaced articulated links,
+  detached barrels, displaced and rotated rods, incorrect joint positions, and
+  passing metadata paired with incorrect geometry. All six corrupted saved
+  states fail acceptance even though the declared default pose repairs their
+  transforms; successful and unsuccessful transition restoration is tested.
+- Added tagged scene inventories for components, joints, mates and actuators;
+  omissions of entire tagged records now fail manifest/scene reconciliation.
+  The expanded modeling suite passes 23/23 test scripts and 2,466 total
+  assertions on both Blender 4.5.17 workers; the BAL-008A acceptance module
+  passed 46/46 assertions on each worker.
+- Evidence and cross-suite run details are under `output/BAL-008A/`.
+
+- Diagnosed the preserved BAL-007 experiment in a read-only Blender process.
+  Confirmed consumer misuse (direct parenting displaced the upper assembly and
+  hydraulic mounts by up to 1.675 m), a v1.1.0 toolkit defect in
+  `multi_segment_boom` (stale `matrix_world` collapsed all boom joints to the
+  base), and missing assembly/persistence/validation capability. Evidence and
+  classification are in `output/BAL-008/diagnosis.md`.
+- Added `assetlab.modeling.mechanical_assembly`, a general-purpose facade for
+  named components and local attachment frames, world-preserving mating,
+  fixed/revolute joints, multi-link chains, named poses, dynamic actuators with
+  fixed barrel/rod lengths and positive engagement, and a portable JSON
+  manifest stored in a blend text datablock. No excavator-specific generator
+  was added.
+- Added `assetlab.modeling.assembly_validation`, an independent validator that
+  resolves evaluated transforms and geometry without importing the builder.
+  It reports measured values, tolerances, part identifiers and failure reasons,
+  and validates default/alternate poses, motion, parent hierarchy, joints,
+  mates, hydraulic mounts (<= 0.02 m), axes (<= 1 degree), lengths, engagement,
+  stroke bounds and closed-solid geometry.
+- Corrected `multi_segment_boom` to update the dependency graph before reading
+  joint world transforms, and `_core.Assembly.set_parent` to update and snapshot
+  world transforms before reparenting. Existing signatures and behavior are
+  preserved.
+- Added `test_mechanical_assembly.py` (161 assertions) and
+  `test_assembly_validation.py` (46 assertions, including every mandatory
+  negative fixture). The expanded modeling suite passes 22/22 tests and
+  2,420/2,420 assertions on FluxBox and StoryAI, up from the 2,213 BAL-006
+  baseline; the original reference suite remains 1,051/1,051 checks per worker,
+  local Python regressions remain 107/107, and hardware acceptance remains 7/7.
+- Added two general-purpose demonstrations: an articulated industrial transfer
+  linkage with two hydraulic actuators and a deployable sensor mast on a
+  rotated/tilted support. Each has an editable blend, default/alternate pose
+  evidence, independent reopened validation, a validated 640x480 CPU Cycles
+  studio preview, and FBX/GLB exports independently reimported with matching
+  dimensions, bounds, triangle/volume and material checks under
+  `output/BAL-008/demos/`.
+
 ## 1.1.0 — 2026-12-05
 
 - Began BAL-006 with reusable tires/treads, road wheels, idlers, rollers,

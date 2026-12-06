@@ -1,3 +1,128 @@
+# BAL-008A Progress
+
+**Status: COMPLETE — saved-state acceptance hardened and all requested
+regressions passed**
+
+- Confirmed root cause: `validate_assembly(manifest, named_pose)` applied the
+  declared default pose and rewrote actuator-part transforms from saved local
+  frames before measuring the scene. Thus disconnected saved objects could be
+  silently corrected before checks.
+- Added `validate_saved_assembly()` for read-only inspection of the incoming
+  saved scene and `validate_pose_transition()` for explicit generated-pose
+  validation with transform restoration. `validate_assembly()` remains
+  backward-compatible: `pose=None` is read-only; a supplied pose validates the
+  incoming saved state first, then the transition, and aggregates both results.
+- Read-only validation does not change transforms, hierarchy, mesh geometry or
+  manifest data. Successful and failing transitions were checked for scene
+  restoration, including a failure after an earlier joint had already moved.
+- Added scene inventory tags for component roots, joint markers, mates and
+  actuator parts. New-format saved scenes now fail if entire tagged component,
+  joint, mate or actuator records are missing from the manifest. Older
+  untagged BAL-008 files remain supported; omitted whole records cannot be
+  inferred when neither scene nor manifest retains an inventory record.
+- Added `tests/modeling/test_saved_assembly_acceptance.py`. It saves and reopens
+  six corrupted `.blend` fixtures: displaced articulated child, detached
+  barrel, displaced rod, rotated rod, incorrect second-joint position, and
+  metadata claiming a correct connection while the barrel is detached.
+  - Every actual saved-state report returned FAIL; measured joint-position
+    errors were 0.250 m and 0.220 m, mount errors were 0.150 m, 0.140 m and
+    0.180 m, and rotated-rod axis error was 12.00001 degrees.
+  - Each declared-default transition returned PASS (the pose would repair the
+    saved geometry), while legacy aggregate acceptance remained FAIL.
+  - Read-only and both successful/unsuccessful transition paths preserved the
+    required scene state.
+  - Focused module: 46/46 assertions, 0 failures; 5.839527 s FluxBox and
+    3.998953 s StoryAI.
+- Final full modeling suite: 23/23 scripts, 2,466 total assertions, 0 failures.
+  - FluxBox: 67.322704 s suite / 73.220 s runner,
+    `20261205T235052Z-f6614e24`.
+  - StoryAI: 44.672639 s suite / 48.541 s runner,
+    `20261205T235052Z-072493c8`.
+- Final reference suite: 16/16, 1,051 assertions, 0 failures:
+  FluxBox 49.949 s (`20261205T235207Z-117f5260`); StoryAI 37.583 s
+  (`20261205T235207Z-43f1ad1e`).
+- Final hardware acceptance: 7/7 checks, 0 failures:
+  FluxBox 4.030 s (`20261205T235207Z-65f9f356`); StoryAI 2.969 s
+  (`20261205T235207Z-05f56aaa`).
+- Final local Python regressions: 107 tests, 0 failures, 7.633 s.
+- All final worker runs used staged digest
+  `27c8deaa26c430cd2757616cf8fec505c5490e13f5d7fcd4a5c7e377b4422d7d`,
+  Blender 4.5.17 LTS, and did not access the protected release installation.
+- Evidence, corrupted blends, run manifests and reports are indexed under
+  `output/BAL-008A/`. `VERSION` remains `1.1.0`; no commit, tag, push,
+  deployment, installation or service change was made.
+
+# BAL-008 Progress
+
+**Status: COMPLETE — diagnosis, assembly API, independent validation, demos and
+cross-host regressions verified**
+
+- Started from the uncommitted v1.1.0 development tree (`d4e978d`); `VERSION`
+  remains `1.1.0`, BAL-004 was not resumed, and original reference
+  modules/tests, protected installations and worker infrastructure were not
+  modified.
+- Diagnosed the preserved BAL-007 experiment in a separate read-only Blender
+  4.5.17 process. Measured upper-assembly/hydraulic displacement of 1.550 m to
+  1.675 m from direct parenting without world preservation; reproduced the
+  v1.1.0 `multi_segment_boom` defect where all four joints collapsed to
+  `(0.8, 0, 2.2)`; identified the absence of a reusable assembly/persistence/
+  measured-validation capability. Evidence: `output/BAL-008/diagnosis.md` and
+  `output/BAL-008/bal007_diagnosis.json`. No BAL-007 artifact was modified.
+- Added `assetlab/modeling/mechanical_assembly.py`: named components with real
+  roots and part references, named object-local attachment frames, atomic
+  world-preserving mating with cycle rejection, fixed/revolute joints with
+  limits, multi-link pose evaluation, dynamic actuators with fixed barrel/rod
+  lengths and positive engagement, and a portable manifest stored in the blend.
+- Added `assetlab/modeling/assembly_validation.py`, independent of the builder.
+  It validates existence/parenting, attachments, mates, joint
+  origins/axes/limits, stationary roots, descendant motion, hydraulic mount
+  error (<= 0.02 m), axis error (<= 1 degree), fixed lengths, engagement, stroke
+  bounds and closed-solid geometry, with measured values and failure reasons.
+  It restores the incoming scene after validation by default.
+- Corrected `articulated_assemblies.multi_segment_boom` (dependency-graph
+  update before reading joint world transforms) and
+  `_core.Assembly.set_parent` (update and snapshot world transforms before
+  reparenting), preserving existing signatures.
+- Added `tests/modeling/bal008_fixture.py`,
+  `tests/modeling/test_mechanical_assembly.py` (161 assertions) and
+  `tests/modeling/test_assembly_validation.py` (46 assertions). The validator
+  test includes all mandatory negative fixtures: displaced child, wrong
+  orientation, missing attachment/component/part/rod, invalid parent,
+  disconnected actuator endpoint, misaligned rod, insufficient engagement,
+  exceeded stroke/angle, and metadata that claims success while geometry is
+  displaced.
+- Expanded modeling suite: 22/22 tests, 2,420 assertions, 0 failures on each
+  worker (BAL-006 baseline: 20 tests, 2,213 assertions).
+  - FluxBox: 39.230196 s suite time, 43.980 s runner time, run
+    `20261205T231545Z-7f55e309`.
+  - StoryAI: 38.965682 s suite time, 42.285 s runner time, run
+    `20261205T231545Z-dbbcf653`.
+- Original reference suite: 16/16 modules+integration, 1,051 assertions,
+  0 failures on each worker.
+  - FluxBox: 42.912 s runner time, run `20261205T231449Z-8f0ee85c`.
+  - StoryAI: 37.213 s runner time, run `20261205T231449Z-281deedc`.
+- Local Python regressions: 107 tests, 0 failures in 7.690 s.
+- Hardware acceptance: 7/7 checks, 0 failures on each worker.
+  - FluxBox: 3.955 s, run `20261205T231532Z-7517c289`.
+  - StoryAI: 2.913 s, run `20261205T231526Z-4ebc3c22`.
+- All worker runs used staged development code with digest
+  `f6d2f75d86d67493d8e3c0260e598dff8483805917fd6810109c4c9da8e9b94c`.
+  They did not use the immutable v1.1.0 installation.
+- Built two distinct general-purpose demos with the public assembly API:
+  an articulated industrial transfer linkage (two serial joints, fixed tool,
+  two actuators) and a deployable sensor mast on a support rotated 28 degrees
+  about Z and tilted 8 degrees about Y. Both include editable blends,
+  default/alternate pose evidence, independent reopened default/alternate/motion
+  validation with state restoration, validated 640x480 CPU Cycles previews, and
+  FBX/GLB exports independently reimported with matching object counts,
+  dimensions, bounds, triangles, signed volume and materials.
+- Updated `documentation/BAL005_MODELING.md` with the assembly quick start,
+  conventions, save/reopen contract, validation contract, common parenting
+  mistakes and limitations. Added the Unreleased changelog entry and this
+  report.
+- No commit, push, tag, deployment, release, software installation or sudo was
+  performed. Reproducible evidence is indexed in `output/BAL-008/README.md`.
+
 # BAL-006 Progress
 
 **Status: COMPLETE — all 8 groups, previews, demo and final regressions verified**

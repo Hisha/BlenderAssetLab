@@ -91,8 +91,14 @@ def multi_segment_boom(name: str, base, lengths: Sequence[float], angles_degrees
     for length,angle in zip(values,angles):
         current=(Matrix.Rotation(math.radians(angle),4,axis)@current).normalized();directions.append(current.copy());endpoints.append(endpoints[-1]+current*length)
     joints=[_empty(f"{name}_Joint{i}",point) for i,point in enumerate(endpoints)]
+    # A dependency-graph update is required before reading matrix_world from
+    # freshly created empties.  Without it every child joint inherits a stale
+    # identity transform and the whole chain collapses onto the root.
+    bpy.context.view_layer.update()
+    worlds=[joint.matrix_world.copy() for joint in joints]
     for i in range(1,len(joints)):
-        world=joints[i].matrix_world.copy();joints[i].parent=joints[i-1];joints[i].matrix_world=world
+        joints[i].parent=joints[i-1];joints[i].matrix_world=worlds[i]
+    bpy.context.view_layer.update()
     segments=[];objects=[]
     for i in range(len(values)):
         segment=boom_segment(f"{name}_Segment{i+1}",endpoints[i],endpoints[i+1],width,depth,axis,end_radius,pin_radius,material)

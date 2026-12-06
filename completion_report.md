@@ -1,3 +1,244 @@
+# BAL-008A Completion Report
+
+**Assignment:** Saved-State Validation Integrity Follow-Up
+
+**Status:** COMPLETE — incoming-state acceptance, pose restoration and all
+requested regressions verified
+**Updated:** 2026-12-05
+
+## Root cause and behavior change
+
+The prior `validate_assembly(manifest, pose)` path applied the declared default
+pose, then the requested pose, before several component/joint/hydraulic checks.
+`_apply_pose()` also repositioned actuator geometry from manifest-local frames.
+Consequently, a saved blend with a detached articulated child, barrel or rod
+could be corrected before its transforms were measured. A passing named-pose
+report alone was not valid saved-asset acceptance evidence.
+
+The validator now distinguishes:
+
+- `validate_saved_assembly(manifest)`: read-only validation of the actual
+  incoming scene. It does not apply poses or change transforms, hierarchy, mesh
+  data or manifest data.
+- `validate_pose_transition(manifest, pose)`: explicitly generates and measures
+  a pose, then restores incoming object transforms by default, both after
+  successful checks and when a later joint/pose operation fails.
+- `validate_assembly(manifest, pose=None)`: compatibility API. Without `pose`
+  it is read-only saved-state acceptance. With a pose it validates saved state
+  first, then the generated transition, returning both subreports and failing
+  overall if either stage fails. Existing top-level checks and measurement keys
+  remain accessible.
+
+Scene inventory tags on new component roots, joint markers, mate records and
+actuator parts let the validator detect entire records removed from a manifest.
+Older untagged BAL-008 files remain valid and backward compatible; without scene
+inventory or an external expected-connection declaration, a completely omitted
+record in an older manifest cannot be inferred.
+
+## Saved/reopened corruption tests
+
+`tests/modeling/test_saved_assembly_acceptance.py` saved and reopened six
+corrupted `.blend` assets before calling read-only saved-state acceptance:
+
+| Corruption | Saved-state measurement | Saved state | Declared-default transition | Legacy aggregate |
+| --- | --- | --- | --- | --- |
+| Displaced articulated child | Hinge origin error 0.250 m (tol. 0.00001 m) | FAIL | PASS | FAIL |
+| Detached hydraulic barrel | Base mount error 0.150 m (tol. 0.020 m) | FAIL | PASS | FAIL |
+| Displaced hydraulic rod | Rod mount error 0.140 m (tol. 0.020 m) | FAIL | PASS | FAIL |
+| Rotated hydraulic rod | Axis error 12.00001° (tol. 1°); mount error 0.06794 m | FAIL | PASS | FAIL |
+| Incorrect second-joint position | Hinge origin error 0.220 m (tol. 0.00001 m) | FAIL | PASS | FAIL |
+| Passing metadata, detached barrel | Base mount error 0.180 m (tol. 0.020 m) | FAIL | PASS | FAIL |
+
+This directly demonstrates that the declared default pose would otherwise
+repair each corrupted transform, but cannot make saved-state acceptance pass.
+The test also asserts unchanged transforms, hierarchy, mesh coordinates and
+manifest content for successful and failing read-only validation; exact scene
+restoration after successful and unsuccessful pose-transition validation; and
+rejection of whole tagged component/joint/mate/actuator records omitted from a
+manifest.
+
+Focused module result: **46 assertions, 0 failures** on each worker:
+
+- FluxBox: 5.839527 s, included in run `20261205T235052Z-f6614e24`.
+- StoryAI: 3.998953 s, included in run `20261205T235052Z-072493c8`.
+
+The actual saved blends and measured reports are under
+`output/BAL-008A/saved-state-fixtures/` and
+`output/BAL-008A/saved_assembly_acceptance.json`.
+
+## Final cross-host regression results
+
+All worker runs used Blender 4.5.17 LTS and staged digest
+`27c8deaa26c430cd2757616cf8fec505c5490e13f5d7fcd4a5c7e377b4422d7d`.
+
+| Verification | FluxBox | StoryAI |
+| --- | --- | --- |
+| Modeling | 23/23 scripts, 2,466 assertions, 0 failures; suite 67.322704 s, runner 73.220 s | 23/23 scripts, 2,466 assertions, 0 failures; suite 44.672639 s, runner 48.541 s |
+| Modeling run | `20261205T235052Z-f6614e24` | `20261205T235052Z-072493c8` |
+| Reference suite | 16/16, 1,051 assertions, 0 failures; runner 49.949 s | 16/16, 1,051 assertions, 0 failures; runner 37.583 s |
+| Reference run | `20261205T235207Z-117f5260` | `20261205T235207Z-43f1ad1e` |
+| Hardware acceptance | 7/7 checks, 0 failures; 4.030 s | 7/7 checks, 0 failures; 2.969 s |
+| Acceptance run | `20261205T235207Z-65f9f356` | `20261205T235207Z-05f56aaa` |
+
+The 2,466 modeling assertions comprise the unchanged 2,420 across the prior
+22 module reports plus 46 BAL-008A acceptance assertions. Local regression:
+**107 Python tests, 0 failures, 7.633 s**, exit code 0. (One nested negative
+acceptance fixture deliberately emits a `FAIL` report; the unittest suite itself
+finishes `OK`.)
+
+## Scope and evidence
+
+- Updated `documentation/BAL005_MODELING.md`, `progress.md` and the Unreleased
+  `CHANGELOG.md` entry.
+- `output/BAL-008A/README.md` and `regression_evidence.md` index the saved-state
+  fixtures, reports, run manifests and logs.
+- `VERSION` remains `1.1.0`. No commit, tag, push, deployment, software
+  installation, service change or protected-installation access occurred.
+
+# BAL-008 Completion Report
+
+**Assignment:** Mechanical Assembly and Connection Integrity
+
+**Status:** COMPLETE — diagnosis, reusable assembly API, independent validation,
+demos and cross-host regressions passed
+**Updated:** 2026-12-05
+
+## Diagnosis
+
+The preserved BAL-007 experiment was read in place and its saved blend was
+opened by a read-only Blender 4.5.17 process in an isolated `/tmp` copy. Original
+artifacts were not modified. Measured findings:
+
+- BAL-007 directly assigned `obj.parent` after world-space construction for the
+  upper assembly, bucket and hydraulic parts. This did not preserve world
+  transforms and displaced the upper machinery by 1.550 m; the beacon was
+  1.675 m off and all three hydraulic base mounts were 1.550 m from their arm
+  attachments. This is consumer misuse.
+- The BAL-007 validator checked only finite world translations. Its hydraulic
+  checks passed a rigidly displaced cylinder, so alignment alone was not
+  evidence of connection. This is a validation gap.
+- v1.1.0 `articulated_assemblies.multi_segment_boom` read `matrix_world`
+  immediately after creating empties, before a dependency-graph update. All four
+  reproduced and saved joints collapsed to `(0.8, 0, 2.2)`. This is a toolkit
+  defect, now corrected.
+- The toolkit had no reusable component/attachment/joint/actuator/persistence
+  facade and no measured independent connection validator. This was a missing
+  capability.
+
+Full evidence: `output/BAL-008/diagnosis.md`,
+`output/BAL-008/bal007_diagnosis.json`.
+
+## Implemented capabilities
+
+`assetlab/modeling/mechanical_assembly.py` adds:
+
+- named components with real roots, actual part references, world-preserving
+  registration and stationary flags;
+- named object-local attachment frames (+Z outward normal, +Y up hint), with
+  part-local resolution and orthonormal frame validation;
+- atomic `mate` with offset/twist, nested and rotated parent support, cycle
+  rejection before mutation, and repeatable no-drift operation;
+- fixed and revolute joints with parent-local origin/axis, limits and named
+  default/alternate poses;
+- multi-link pose evaluation with atomic invalid-pose rejection;
+- `connect_actuator` between two moving components, reusing existing hydraulic
+  barrel/rod geometry while keeping fixed physical lengths, mount alignment,
+  positive engagement and stroke bounds;
+- manifest save to a blend text datablock and optional JSON file, with explicit
+  component, attachment, mate, joint, actuator, pose and tolerance data;
+- `load_assembly` reconstruction against the saved scene without embedded
+  scripts or hidden builder state.
+
+`assetlab/modeling/assembly_validation.py` does not import the builder. It
+resolves evaluated transforms and named geometry landmarks and reports measured
+values, expected values, part identifiers, tolerances and failure reasons. It
+checks component/part existence, parenting, attachment orthonormality, mates,
+joint origins/axes/limits, stationary roots, descendant movement, hydraulic
+mount error (<= 0.02 m), barrel/rod axis error (<= 1 degree), fixed lengths,
+positive engagement, stroke bounds and closed-solid geometry. It validates
+default and alternate poses, supports explicit motion validation, and restores
+the incoming scene by default.
+
+`articulated_assemblies.multi_segment_boom` and `_core.Assembly.set_parent` were
+corrected in place with unchanged public signatures.
+
+## Tests and mandatory negatives
+
+- `test_mechanical_assembly.py`: 161 assertions, 0 failures.
+- `test_assembly_validation.py`: 46 assertions, 0 failures.
+- Mandatory negatives verified to fail for the expected reason: displaced
+  child, wrong orientation, missing attachment, missing component, missing part,
+  missing rod, invalid parent, disconnected actuator endpoint, misaligned rod,
+  insufficient engagement, exceeded stroke, exceeded angle, and metadata that
+  claims a correct connection while geometry is displaced.
+- Positive coverage includes identity and non-axis-aligned frames,
+  translated/rotated nested parents, compound components, repeated mating, fixed
+  joints, two serial revolute joints, independent joint movement > 10 degrees,
+  root movement, hydraulic extension/retraction, limit boundaries, multiple
+  actuator sizes, save/reopen, repeatable poses, and evaluated finite,
+  manifold, positive-volume geometry.
+
+## Demonstrations
+
+Both demos use only the public `MechanicalAssembly` API and contain no
+hand-coded corrective transforms in the demo code.
+
+| Demo | Configuration | Objects | Default / alternate / motion checks | FBX | GLB |
+| --- | --- | ---: | --- | --- | --- |
+| Industrial transfer linkage | Stationary plinth, two serial revolute links, fixed gripper, two actuators | 28 | 166 / 166 / 6 PASS | 14/14 PASS | 14/14 PASS |
+| Deployable sensor mast | Rotated 28 deg Z / tilted 8 deg Y support, folding two-segment mast, fixed sensor head, one ram | 17 | 119 / 119 / 6 PASS | 14/14 PASS | 14/14 PASS |
+
+Each demo has an editable `.blend`, manifest, default and alternate pose
+evidence, independent reopened validation, a validated 640x480 CPU Cycles
+studio preview, and a reimport report checking object count, dimensions, bounds,
+triangles, signed volume, material presence and base colours. Reopened
+validation confirmed the saved default state after default, alternate and motion
+checks.
+
+## Final regression evidence
+
+| Verification | FluxBox | StoryAI |
+| --- | --- | --- |
+| Modeling suite | 22/22 tests, 2,420 assertions, 0 failures, 39.230196 s (runner 43.980 s) | 22/22 tests, 2,420 assertions, 0 failures, 38.965682 s (runner 42.285 s) |
+| Modeling run | `20261205T231545Z-7f55e309` | `20261205T231545Z-dbbcf653` |
+| Reference suite | 16/16, 1,051 assertions, 0 failures, runner 42.912 s | 16/16, 1,051 assertions, 0 failures, runner 37.213 s |
+| Reference run | `20261205T231449Z-8f0ee85c` | `20261205T231449Z-281deedc` |
+| Hardware acceptance | 7/7 checks, 0 failures, 3.955 s | 7/7 checks, 0 failures, 2.913 s |
+| Acceptance run | `20261205T231532Z-7517c289` | `20261205T231526Z-4ebc3c22` |
+
+Local Python regressions: **107 tests, 0 failures, 7.690 s** via
+`python3 -m unittest discover -s tests -p 'test_*.py'`.
+
+All worker runs used staged development code with digest
+`f6d2f75d86d67493d8e3c0260e598dff8483805917fd6810109c4c9da8e9b94c` and
+Blender 4.5.17 LTS. They did not use or modify the immutable v1.1.0
+installation. Evidence is indexed in `output/BAL-008/README.md` and summarized
+in `output/BAL-008/regression_evidence.md`.
+
+## Scope and integrity
+
+- `VERSION` remains `1.1.0`; no commit, push, tag, deployment, release, sudo or
+  software installation was performed.
+- Original reference modules/tests, preserved BAL-007 artifacts, worker
+  infrastructure and protected installations were not modified.
+- No new dependency, service, MCP, authentication, Docker or excavator-specific
+  generator was introduced.
+- Booleans continue to use the MANIFOLD solver only; no `EXACT` use was added.
+- Existing APIs retain their signatures and the previous test coverage remains.
+
+## Remaining limitations
+
+- Articulation is deterministic constraint geometry, not physics, collision
+  detection, inverse kinematics or engineering certification.
+- Hydraulic validation is geometric (mounts, axes, fixed lengths, engagement,
+  stroke), not fluid, pressure, contact or sealing simulation.
+- FBX/GLB reimport is verified in Blender; Unreal Engine compatibility and
+  exported dynamic behaviour were not tested. Internal meters correspond to 100
+  Unreal centimeters.
+- Procedural noise/bump materials are not faithfully preserved by GLB; the
+  demos use scalar Principled materials for export fidelity.
+- The owner review and any v1.2.0 release decision remain outstanding by design.
+
 # BAL-006 Incremental Completion Report
 
 **Assignment:** Extended Modeling Components
